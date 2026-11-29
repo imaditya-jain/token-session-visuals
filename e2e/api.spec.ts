@@ -1297,6 +1297,7 @@ test.describe("reels API", () => {
     const key = "a".repeat(16);
     for (const path of [
       "/api/reels/mine",
+      "/api/reels/saved",
       "/api/reels/privacy",
       "/api/follows/requests",
       "/api/admin/reels",
@@ -1305,7 +1306,14 @@ test.describe("reels API", () => {
       expect((await api.get(path)).status(), path).toBe(401);
     }
     // Watching is public: with no storage configured the answer is "not switched on", not "sign in".
-    for (const path of ["/api/reels", `/api/reels/${anyId}`, `/api/reels/${anyId}/comments`]) {
+    for (const path of [
+      "/api/reels",
+      "/api/reels?format=post",
+      "/api/reels?format=reel",
+      "/api/reels/stories",
+      `/api/reels/${anyId}`,
+      `/api/reels/${anyId}/comments`,
+    ]) {
       expect((await api.get(path)).status(), path).toBe(503);
     }
     expect((await api.get(`/api/reels/authors/${key}`)).status()).toBe(503);
@@ -1317,6 +1325,8 @@ test.describe("reels API", () => {
       "/api/reels",
       `/api/reels/${anyId}/complete`,
       `/api/reels/${anyId}/like`,
+      `/api/reels/${anyId}/save`,
+      `/api/reels/${anyId}/view`,
       `/api/reels/${anyId}/comments`,
       `/api/reels/${anyId}/report`,
       `/api/follows/${key}`,
@@ -1328,6 +1338,7 @@ test.describe("reels API", () => {
     expect((await api.delete(`/api/reels/${anyId}`)).status()).toBe(401);
     expect((await json(api, `/api/reels/${anyId}`, { caption: "x" }, "patch")).status()).toBe(401);
     expect((await api.delete(`/api/follows/${key}`)).status()).toBe(401);
+    expect((await api.delete(`/api/reels/${anyId}/save`)).status()).toBe(401);
     expect(
       (await json(api, `/api/admin/reels/${anyId}`, { status: "approved" }, "patch")).status(),
     ).toBe(401);
@@ -1352,6 +1363,20 @@ test.describe("reels API", () => {
     expect((await json(foreign, "/api/reels", {}, "post", auth)).status()).toBe(403);
     expect((await json(api, "/api/reels", { kind: { $ne: 1 } }, "post", auth)).status()).toBe(400);
     expect((await api.put("/api/reels", { headers: auth })).status()).toBe(405);
+
+    // The community additions: an unknown format is refused before storage is consulted, saves follow the same rules.
+    expect((await api.get("/api/reels?format=story", { headers: auth })).status()).toBe(400);
+    expect((await api.get("/api/reels?format=album", { headers: auth })).status()).toBe(400);
+    const saved = await api.get("/api/reels/saved", { headers: auth });
+    expect(saved.status()).toBe(503);
+    expect((await body(saved)).error.code).toBe("reels_not_configured");
+    expect(
+      (await foreign.post(`/api/reels/${"a".repeat(24)}/save`, { headers: auth })).status(),
+    ).toBe(403);
+    expect(
+      (await foreign.post(`/api/reels/${"a".repeat(24)}/view`, { headers: auth })).status(),
+    ).toBe(403);
+    expect((await api.put("/api/reels/saved", { headers: auth })).status()).toBe(405);
   });
 });
 
