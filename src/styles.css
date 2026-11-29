@@ -343,7 +343,7 @@ html:has(.fw-welcome:not([data-off])) {
   inset: 0;
 }
 .fw-w-photo {
-  background: url("/images/seasonal-greenhouse.jpg") center / cover no-repeat;
+  background: url("/images/welcome-photo.webp") center / cover no-repeat;
   transform: scale(1.18);
   animation:
     fw-photo 2.8s cubic-bezier(0.22, 1, 0.36, 1) forwards,
