@@ -9,6 +9,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { setCartOpen } from "@/features/cart/cartSlice";
 import { addToCart, loadUpsell, removeCartLine, updateCartLine } from "@/features/cart/cartThunks";
 import { MAX_LINE_QUANTITY } from "@/lib/cart";
+import { GARDENER_HANDLE } from "@/lib/gardener";
 import { formatMoney, formatPrice } from "@/lib/format";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 
@@ -177,6 +178,31 @@ export default function MiniCart() {
                   ))}
                 </ul>
               </section>
+            ) : null}
+
+            {lines.some((line) => line.slug !== GARDENER_HANDLE) &&
+            !lines.some((line) => line.slug === GARDENER_HANDLE) ? (
+              <aside
+                aria-labelledby="gardener-nudge-heading"
+                className="border-t border-cream/15 px-6 py-5"
+              >
+                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-sage">
+                  Keep them thriving
+                </p>
+                <h3 id="gardener-nudge-heading" className="mt-1 font-display text-lg text-cream">
+                  Add a gardener to look after them
+                </h3>
+                <p className="mt-1 text-sm text-cream/75">
+                  Regular visits to water, feed and prune.
+                </p>
+                <Link
+                  href="/gardener-services"
+                  onClick={close}
+                  className="mt-3 inline-flex min-h-11 items-center rounded-full border border-cream/25 px-5 text-sm font-semibold text-cream transition-colors hover:bg-cream/10"
+                >
+                  See gardener plans
+                </Link>
+              </aside>
             ) : null}
 
             <div className="border-t border-cream/15 px-6 py-6">
