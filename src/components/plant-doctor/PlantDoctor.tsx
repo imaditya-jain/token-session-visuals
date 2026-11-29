@@ -16,6 +16,7 @@ import {
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import Loader from "@/components/ui/Loader";
 import CarePlants from "@/components/plant-doctor/CarePlants";
 import ProductCard from "@/components/storefront/ProductCard";
 import { ApiError, apiFetch } from "@/lib/api-client";
@@ -394,7 +395,14 @@ export default function PlantDoctor({ enabled }: { enabled: boolean }) {
   }
 
   if (status === "unknown")
-    return <div className="h-64 animate-pulse rounded-2xl bg-muted" aria-busy="true" />;
+    return (
+      <Loader
+        size={140}
+        label="Getting your Plant Doctor ready"
+        showLabel
+        className="min-h-64 py-8"
+      />
+    );
 
   if (status !== "authenticated") {
     return (

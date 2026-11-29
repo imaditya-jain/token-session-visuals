@@ -3,6 +3,7 @@
 import { Heart } from "lucide-react";
 import Link from "next/link";
 
+import Loader from "@/components/ui/Loader";
 import ProductCard from "@/components/storefront/ProductCard";
 import { useApiResource } from "@/components/account/useApiResource";
 import { useRequireAuth } from "@/components/account/useRequireAuth";
@@ -20,13 +21,7 @@ export default function WishlistPanel() {
   );
 
   if (!ready || result.status === "loading") {
-    return (
-      <div className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-3" aria-busy="true">
-        {[0, 1, 2].map((key) => (
-          <div key={key} className="aspect-[4/5] animate-pulse rounded-xl bg-muted" />
-        ))}
-      </div>
-    );
+    return <Loader size={120} label="Loading your wishlist" showLabel className="min-h-64 py-8" />;
   }
 
   if (result.status === "error") {

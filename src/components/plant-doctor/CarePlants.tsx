@@ -15,6 +15,7 @@ import {
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
+import Loader from "@/components/ui/Loader";
 import ProductCard from "@/components/storefront/ProductCard";
 import { ApiError, apiDownload, apiFetch } from "@/lib/api-client";
 import {
@@ -755,7 +756,7 @@ export default function CarePlants() {
     );
 
   if (plants === null)
-    return <div className="h-64 animate-pulse rounded-2xl bg-muted" aria-busy="true" />;
+    return <Loader size={140} label="Loading your plants" showLabel className="min-h-64 py-8" />;
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
