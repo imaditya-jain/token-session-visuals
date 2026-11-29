@@ -21,6 +21,7 @@ import {
   ReelReport,
   ReelSave,
   StoryView,
+  ReelSeen,
 } from "@/server/db/models/reel";
 import { Role } from "@/server/db/models/role";
 import { SiteSetting } from "@/server/db/models/site-setting";
@@ -42,6 +43,7 @@ export async function ensureIndexes(): Promise<void> {
     CarePlant.createIndexes(),
     ReelSave.createIndexes(),
     StoryView.createIndexes(),
+    ReelSeen.createIndexes(),
     RateLimit.createIndexes(),
     AuthToken.createIndexes(),
     EmailJob.createIndexes(),

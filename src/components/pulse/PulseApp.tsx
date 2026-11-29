@@ -174,6 +174,16 @@ export default function PulseApp() {
     };
   }, [read, ready]);
 
+  // Like Instagram: when you close the viewer, the Drops you have now watched slide to the far end of the tray.
+  // (Not while it is open: the viewer steps through the tray by position.)
+  const closeStory = useCallback(() => {
+    setStory(null);
+    setGroups((current) => {
+      const rank = (group: StoryGroupDto) => (group.mine ? 0 : group.allViewed ? 2 : 1);
+      return [...current].sort((a, b) => rank(a) - rank(b));
+    });
+  }, []);
+
   const markViewed = useCallback((reelId: string) => {
     setGroups((current) =>
       current.map((group) => {
@@ -230,12 +240,7 @@ export default function PulseApp() {
       {tab === "vault" ? <PulseVault /> : null}
 
       {story !== null ? (
-        <StoryViewer
-          groups={groups}
-          start={story}
-          onClose={() => setStory(null)}
-          onViewed={markViewed}
-        />
+        <StoryViewer groups={groups} start={story} onClose={closeStory} onViewed={markViewed} />
       ) : null}
       {open ? <ReelDialog reel={open} onClose={() => setOpen(null)} /> : null}
     </div>

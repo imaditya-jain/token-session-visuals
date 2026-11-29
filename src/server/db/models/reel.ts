@@ -119,6 +119,27 @@ viewSchema.index({ userId: 1 });
 
 export const StoryView = defineModel<StoryViewRecord>("StoryView", viewSchema);
 
+export type ReelSeenRecord = { reelId: Types.ObjectId; userId: Types.ObjectId; createdAt: Date };
+
+/**
+ * Which Frames and Flicks a person has already watched, so the feed shows new ones first and never serves a watched
+ * Flick again. Remembered for 60 days (a Flick lives only 24 hours; a Frame can live on).
+ */
+const seenSchema = new Schema<ReelSeenRecord>({
+  reelId: { type: Schema.Types.ObjectId, required: true },
+  userId: { type: Schema.Types.ObjectId, required: true },
+  createdAt: {
+    type: Date,
+    required: true,
+    default: () => new Date(),
+    index: { expireAfterSeconds: 60 * 24 * 3600 },
+  },
+});
+seenSchema.index({ reelId: 1, userId: 1 }, { unique: true });
+seenSchema.index({ userId: 1, createdAt: -1 });
+
+export const ReelSeen = defineModel<ReelSeenRecord>("ReelSeen", seenSchema);
+
 export type ReelLikeRecord = { reelId: Types.ObjectId; userId: Types.ObjectId; createdAt: Date };
 
 const likeSchema = new Schema<ReelLikeRecord>({

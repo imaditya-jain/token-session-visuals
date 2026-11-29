@@ -1,10 +1,12 @@
 "use client";
 
 import { Heart, MessageCircle } from "lucide-react";
+import { useRef } from "react";
 
 import SaveButton from "@/components/pulse/SaveButton";
 import ShopThis from "@/components/pulse/ShopThis";
 import { useReelActions } from "@/components/pulse/useReelActions";
+import { useWatched } from "@/components/pulse/useWatched";
 import { COMMUNITY } from "@/lib/community-names";
 import { REEL_TOPIC_LABELS, type ReelDto } from "@/lib/reels";
 
@@ -17,8 +19,13 @@ export default function FrameCard({
   onOpen: (reel: ReelDto) => void;
 }) {
   const { liked, likes, saved, toggleLike, toggleSave, error } = useReelActions(reel);
+  const article = useRef<HTMLElement>(null);
+  useWatched(article, reel.id);
   return (
-    <article className="overflow-hidden rounded-3xl bg-card shadow-sm ring-1 ring-border/60">
+    <article
+      ref={article}
+      className="overflow-hidden rounded-3xl bg-card shadow-sm ring-1 ring-border/60"
+    >
       <header className="flex items-center gap-3 p-4">
         <span className="flex size-10 items-center justify-center rounded-full bg-sage-light font-display text-lg text-forest">
           {reel.author.charAt(0)}
