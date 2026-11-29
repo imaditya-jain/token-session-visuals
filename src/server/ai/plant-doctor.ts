@@ -378,6 +378,8 @@ export async function webResearch(input: {
   system: string;
   userText: string;
   timeoutMs: number;
+  /** Search the web (default). `false` asks the model alone: the answer then has no sources. */
+  search?: boolean;
 }): Promise<{ text: string; sources: { title: string; url: string }[] } | null> {
   const provider = aiProvider();
   if (!provider) return null;
@@ -396,6 +398,7 @@ export async function webResearch(input: {
         system: input.system,
         userText: input.userText,
         timeoutMs: input.timeoutMs,
+        grounded: input.search !== false,
       });
       for (const hit of found.sources) note(hit.url, hit.title);
       return {
@@ -412,7 +415,9 @@ export async function webResearch(input: {
           model: PLANT_DOCTOR_MODEL,
           max_tokens: 4000,
           system: input.system,
-          tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 3 }],
+          ...(input.search === false
+            ? {}
+            : { tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 3 }] }),
           messages,
         },
         { timeout: input.timeoutMs },

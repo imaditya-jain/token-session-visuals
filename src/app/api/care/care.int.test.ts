@@ -228,6 +228,20 @@ describe("POST /api/care/identify", () => {
     expect(data.advice.waterHow).toBeTruthy();
   });
 
+  it("keeps general guidance, with no schedule, when searching the web fails", async () => {
+    sdk.create
+      .mockRejectedValueOnce(new Error("search unavailable"))
+      .mockResolvedValueOnce(webAnswer(false));
+    const token = await signUp();
+    const { data } = await json(await identify(identifyRequest(token, { name: "Monstera" })));
+    expect(sdk.create).toHaveBeenCalledTimes(2);
+    // The second call must not offer the search tool.
+    expect(sdk.create.mock.calls[1]?.[0]).not.toHaveProperty("tools");
+    expect(data.advice.light).toBeTruthy();
+    expect(data.schedule).toEqual({ waterEveryDays: null, feedEveryDays: null });
+    expect(data.sources).toEqual([]);
+  });
+
   it("says so when the photo is not a plant", async () => {
     sdk.parse.mockResolvedValue({
       stop_reason: "end_turn",

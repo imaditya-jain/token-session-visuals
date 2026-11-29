@@ -54,11 +54,17 @@ export async function researchCare(input: {
   catalog: CatalogLine[];
   timeoutMs: number;
 }): Promise<CareResearch | null> {
-  const found = await webResearch({
-    system: `${CARE_SYSTEM}\n\nCatalogue (handle|name|USD):\n${compactCatalogue(input.catalog)}`,
-    userText: `<plant>\n${input.plantName}${input.scientificName ? ` (${input.scientificName})` : ""}\n</plant>`,
-    timeoutMs: input.timeoutMs,
-  });
+  const ask = (search: boolean, timeoutMs: number) =>
+    webResearch({
+      system: `${CARE_SYSTEM}\n\nCatalogue (handle|name|USD):\n${compactCatalogue(input.catalog)}`,
+      userText: `<plant>\n${input.plantName}${input.scientificName ? ` (${input.scientificName})` : ""}\n</plant>`,
+      timeoutMs,
+      search,
+    });
+  // Searching can be refused (free-tier quotas, outages). Then the model is asked on its own: the advice is kept as
+  // general guidance, but with no source pages no reminder interval is ever taken from it.
+  const found =
+    (await ask(true, input.timeoutMs)) ?? (await ask(false, Math.min(25_000, input.timeoutMs)));
   if (!found) return null;
   const parsed = careResearchSchema.safeParse(extractJson(found.text));
   if (!parsed.success) return null;
