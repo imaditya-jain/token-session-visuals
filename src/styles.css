@@ -211,6 +211,32 @@
   }
 }
 
+/* A water drop settling when a plant is marked watered or fed (plant care). Reduced motion shows it still. */
+@keyframes care-drop {
+  0% {
+    transform: translateY(-14px) scale(0.6);
+    opacity: 0;
+  }
+  55% {
+    transform: translateY(2px) scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+@utility animate-care-drop {
+  animation: care-drop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-care-drop {
+    animation: none !important;
+  }
+}
+
 /* ---- Welcome: a walk into the nursery (home page, once per session). Pure CSS animation. ---- */
 .fw-welcome {
   --u: min(100vw, 56vh);
@@ -245,7 +271,9 @@ html:has(.fw-welcome:not([data-off])) {
 .fw-w-photo {
   background: url("/images/seasonal-greenhouse.jpg") center / cover no-repeat;
   transform: scale(1.18);
-  animation: fw-photo 2.8s cubic-bezier(0.22, 1, 0.36, 1) forwards, fw-photo-out 1.2s cubic-bezier(0.65, 0, 0.35, 1) 2.5s forwards;
+  animation:
+    fw-photo 2.8s cubic-bezier(0.22, 1, 0.36, 1) forwards,
+    fw-photo-out 1.2s cubic-bezier(0.65, 0, 0.35, 1) 2.5s forwards;
 }
 @keyframes fw-photo {
   to {

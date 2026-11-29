@@ -1564,6 +1564,146 @@ test.describe("push registration API", () => {
   });
 });
 
+test.describe("plant care API", () => {
+  const plant = {
+    commonName: "Monstera",
+    scientificName: null,
+    nickname: "",
+    advice: null,
+    waterEveryDays: 7,
+    feedEveryDays: null,
+    lastWatered: new Date().toISOString(),
+    lastFed: null,
+    sources: [],
+    productHandles: [],
+  };
+
+  test("need a valid session", async () => {
+    const api = await client();
+    expect((await api.get("/api/care/plants")).status()).toBe(401);
+    expect((await api.get("/api/care/calendar")).status()).toBe(401);
+    expect((await json(api, "/api/care/plants", plant)).status()).toBe(401);
+    expect(
+      (await api.patch("/api/care/plants/abc", { data: { action: "watered" } })).status(),
+    ).toBe(401);
+    expect((await api.delete("/api/care/plants/abc")).status()).toBe(401);
+    expect(
+      (await api.post("/api/care/identify", { multipart: { name: "Monstera" } })).status(),
+    ).toBe(401);
+  });
+
+  test("keep plants private, validate hostile input and refuse foreign origins", async () => {
+    const api = await client();
+    const registered = await json(api, "/api/auth/register", {
+      email: uniqueEmail("care"),
+      password,
+      firstName: "C",
+      lastName: "P",
+      acceptsMarketing: false,
+    });
+    const auth = { authorization: `Bearer ${(await body(registered)).data.accessToken}` };
+
+    expect(await body(await api.get("/api/care/plants", { headers: auth }))).toEqual({
+      data: { items: [] },
+    });
+    const created = await json(api, "/api/care/plants", plant, "post", auth);
+    expect(created.status()).toBe(201);
+    const { id } = (await body(created)).data;
+    expect(
+      (await body(await api.get("/api/care/plants", { headers: auth }))).data.items,
+    ).toHaveLength(1);
+
+    expect(
+      (await json(api, "/api/care/plants", { ...plant, waterEveryDays: 0 }, "post", auth)).status(),
+    ).toBe(400);
+    expect(
+      (
+        await json(
+          api,
+          "/api/care/plants",
+          { ...plant, lastWatered: "2999-01-01T00:00:00.000Z" },
+          "post",
+          auth,
+        )
+      ).status(),
+    ).toBe(400);
+    expect(
+      (
+        await json(
+          api,
+          "/api/care/plants",
+          { ...plant, sources: [{ title: "x", url: "javascript:alert(1)" }] },
+          "post",
+          auth,
+        )
+      ).status(),
+    ).toBe(400);
+    expect((await api.patch(`/api/care/plants/${id}`, { headers: auth, data: {} })).status()).toBe(
+      400,
+    );
+    expect(
+      (
+        await api.patch("/api/care/plants/not-an-id", {
+          headers: auth,
+          data: { action: "watered" },
+        })
+      ).status(),
+    ).toBe(404);
+
+    const calendar = await api.get("/api/care/calendar", { headers: auth });
+    expect(calendar.status()).toBe(200);
+    expect(calendar.headers()["content-type"]).toContain("text/calendar");
+    expect(await calendar.text()).toContain("RRULE:FREQ=DAILY;INTERVAL=7");
+
+    // Another account sees nothing and cannot change or remove it.
+    const other = await json(api, "/api/auth/register", {
+      email: uniqueEmail("care2"),
+      password,
+      firstName: "O",
+      lastName: "T",
+      acceptsMarketing: false,
+    });
+    const otherAuth = { authorization: `Bearer ${(await body(other)).data.accessToken}` };
+    expect(
+      (await body(await api.get("/api/care/plants", { headers: otherAuth }))).data.items,
+    ).toEqual([]);
+    expect(
+      (
+        await api.patch(`/api/care/plants/${id}`, {
+          headers: otherAuth,
+          data: { action: "watered" },
+        })
+      ).status(),
+    ).toBe(404);
+
+    const foreign = await client({ origin: "https://evil.example" });
+    expect((await json(foreign, "/api/care/plants", plant, "post", auth)).status()).toBe(403);
+    expect((await foreign.delete(`/api/care/plants/${id}`, { headers: auth })).status()).toBe(403);
+
+    expect((await api.delete(`/api/care/plants/${id}`, { headers: auth })).status()).toBe(204);
+  });
+
+  test("identify is switched off here and refuses bad input", async () => {
+    const api = await client();
+    const registered = await json(api, "/api/auth/register", {
+      email: uniqueEmail("care3"),
+      password,
+      firstName: "C",
+      lastName: "I",
+      acceptsMarketing: false,
+    });
+    const auth = { authorization: `Bearer ${(await body(registered)).data.accessToken}` };
+    const off = await api.post("/api/care/identify", {
+      headers: auth,
+      multipart: { name: "Monstera" },
+    });
+    expect(off.status()).toBe(503);
+    expect((await body(off)).error.code).toBe("plant_doctor_not_configured");
+    expect((await json(api, "/api/care/identify", { name: "x" }, "post", auth)).status()).toBe(400);
+    expect((await api.put("/api/care/plants", { headers: auth, data: {} })).status()).toBe(405);
+  });
+});
+
 test.describe("plant doctor API", () => {
   test("needs a valid session", async () => {
     const api = await client();

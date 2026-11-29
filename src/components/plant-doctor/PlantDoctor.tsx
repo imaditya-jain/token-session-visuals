@@ -16,6 +16,7 @@ import {
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import CarePlants from "@/components/plant-doctor/CarePlants";
 import ProductCard from "@/components/storefront/ProductCard";
 import { ApiError, apiFetch } from "@/lib/api-client";
 import {
@@ -294,6 +295,7 @@ export default function PlantDoctor({ enabled }: { enabled: boolean }) {
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<DiagnosisRecord | null>(null);
   const [history, setHistory] = useState<DiagnosisSummary[]>([]);
+  const [mode, setMode] = useState<"check" | "plants">("check");
 
   const loadHistory = useCallback(
     () =>
@@ -425,9 +427,38 @@ export default function PlantDoctor({ enabled }: { enabled: boolean }) {
     );
   }
 
+  const tabClass = (active: boolean) =>
+    `min-h-11 flex-1 rounded-full px-5 text-sm font-semibold transition-colors sm:flex-none ${
+      active ? "bg-forest text-cream shadow-sm" : "text-forest hover:bg-sage-light"
+    }`;
+
   return (
     <div className="space-y-12">
-      {result ? (
+      <div
+        role="group"
+        aria-label="Plant Doctor sections"
+        className="mx-auto flex w-full max-w-md gap-1 rounded-full bg-sage-light/60 p-1 ring-1 ring-border/60"
+      >
+        <button
+          type="button"
+          aria-pressed={mode === "check"}
+          onClick={() => setMode("check")}
+          className={tabClass(mode === "check")}
+        >
+          Check my plant
+        </button>
+        <button
+          type="button"
+          aria-pressed={mode === "plants"}
+          onClick={() => setMode("plants")}
+          className={tabClass(mode === "plants")}
+        >
+          My plants
+        </button>
+      </div>
+      {mode === "plants" ? (
+        <CarePlants />
+      ) : result ? (
         <Result record={result} onAgain={reset} />
       ) : (
         <div className="mx-auto max-w-2xl space-y-6">
@@ -570,7 +601,7 @@ export default function PlantDoctor({ enabled }: { enabled: boolean }) {
         </div>
       )}
 
-      {history.length > 0 ? (
+      {mode === "check" && history.length > 0 ? (
         <section aria-labelledby="pd-history" className="mx-auto max-w-2xl">
           <h3 id="pd-history" className="font-display text-xl font-medium text-forest">
             Your recent checks
