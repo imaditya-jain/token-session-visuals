@@ -35,13 +35,10 @@ export async function getUpsell(
     ),
   );
 
-  // Complementary lists come before related ones, whichever seed they belong to.
-  const complementary = lists.filter((_, index) => index % 2 === 0).flat();
-  const related = lists.filter((_, index) => index % 2 === 1).flat();
-
   return rankUpsell({
     inCart: [...cartHandles, ...exclude],
-    recommended: [...complementary, ...related],
+    complementary: lists.filter((_, index) => index % 2 === 0).flat(),
+    related: lists.filter((_, index) => index % 2 === 1).flat(),
     catalogue,
   }).slice(0, MAX_UPSELL_ITEMS);
 }

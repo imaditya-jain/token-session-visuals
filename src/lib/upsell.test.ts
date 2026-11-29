@@ -19,17 +19,37 @@ const product = (slug: string, overrides: Partial<Product> = {}, withVariant = t
 });
 
 describe("rankUpsell", () => {
-  it("puts Shopify's recommendations first, in order", () => {
+  const rank = (over: Partial<Parameters<typeof rankUpsell>[0]>) =>
+    rankUpsell({ inCart: [], complementary: [], related: [], catalogue: [], ...over }).map(
+      (i) => i.slug,
+    );
+
+  it("puts the merchant's complementary picks first, in order", () => {
     const catalogue = [product("a"), product("b"), product("c")];
-    const result = rankUpsell({ inCart: [], recommended: ["c", "a"], catalogue });
-    expect(result.map((item) => item.slug)).toEqual(["c", "a"]);
+    expect(rank({ complementary: ["c", "a"], catalogue })).toEqual(["c", "a"]);
+  });
+
+  it("prefers care products over related plants", () => {
+    const catalogue = [
+      product("other-plant"),
+      product("terracotta-pot", { category: "Pots" }),
+      product("plant-food", { category: "Care" }),
+    ];
+    expect(rank({ related: ["other-plant"], catalogue })).toEqual([
+      "terracotta-pot",
+      "plant-food",
+      "other-plant",
+    ]);
+  });
+
+  it("still fills with related plants when there are no care products", () => {
+    const catalogue = [product("a"), product("b")];
+    expect(rank({ related: ["a", "b"], catalogue })).toEqual(["a", "b"]);
   });
 
   it("never suggests what is already in the cart", () => {
     const catalogue = [product("a"), product("b")];
-    expect(
-      rankUpsell({ inCart: ["a"], recommended: ["a", "b"], catalogue }).map((i) => i.slug),
-    ).toEqual(["b"]);
+    expect(rank({ inCart: ["a"], complementary: ["a", "b"], catalogue })).toEqual(["b"]);
   });
 
   it("skips sold-out products and products that cannot be added to a cart", () => {
@@ -38,38 +58,17 @@ describe("rankUpsell", () => {
       product("no-variant", {}, false),
       product("ok"),
     ];
-    const result = rankUpsell({
-      inCart: [],
-      recommended: ["sold-out", "no-variant", "ok"],
-      catalogue,
-    });
-    expect(result.map((i) => i.slug)).toEqual(["ok"]);
-  });
-
-  it("fills with care products when there are no recommendations", () => {
-    const catalogue = [
-      product("fern"),
-      product("terracotta-pot", { category: "Pots" }),
-      product("plant-food", { category: "Care" }),
-    ];
-    const result = rankUpsell({ inCart: ["fern"], recommended: [], catalogue });
-    expect(result.map((i) => i.slug)).toEqual(["terracotta-pot", "plant-food"]);
+    expect(rank({ complementary: ["sold-out", "no-variant", "ok"], catalogue })).toEqual(["ok"]);
   });
 
   it("returns at most the limit and no duplicates", () => {
     const catalogue = ["a", "b", "c", "d", "e"].map((s) => product(s));
-    const result = rankUpsell({
-      inCart: [],
-      recommended: ["a", "a", "b", "c", "d", "e"],
-      catalogue,
-    });
+    const result = rank({ complementary: ["a", "a", "b"], related: ["c", "d", "e"], catalogue });
     expect(result).toHaveLength(MAX_UPSELL_ITEMS);
-    expect(new Set(result.map((i) => i.slug)).size).toBe(MAX_UPSELL_ITEMS);
+    expect(new Set(result).size).toBe(MAX_UPSELL_ITEMS);
   });
 
   it("ignores recommendations the catalogue does not know", () => {
-    expect(rankUpsell({ inCart: [], recommended: ["ghost"], catalogue: [product("a")] })).toEqual(
-      [],
-    );
+    expect(rank({ complementary: ["ghost"], catalogue: [product("a")] })).toEqual([]);
   });
 });

@@ -21,18 +21,21 @@ const isCare = (product: Product) => CARE_PRODUCT.test(`${product.category} ${pr
 type RankInput = {
   /** Handles already in the cart. Never suggested again. */
   inCart: readonly string[];
-  /** Handles Shopify recommended, best first (complementary before related). */
-  recommended: readonly string[];
-  /** The live catalogue, used to resolve handles and as a care-product fallback. */
+  /** Handles Shopify's merchant-curated "complementary" picks, best first. */
+  complementary: readonly string[];
+  /** Handles Shopify's automatic "related" picks (usually more plants), best first. */
+  related: readonly string[];
+  /** The live catalogue, used to resolve handles and to find care products. */
   catalogue: readonly Product[];
 };
 
 /**
- * Picks what to suggest next to the cart: only products that are in stock, can be put in a cart and are
- * not there already. Shopify's recommendations come first (complementary, then related); care products
- * fill any remaining space because they are the natural add-on to a plant.
+ * Picks what to suggest next to the cart: only products that are in stock, can be put in a cart and are not there
+ * already. Order of preference: the merchant's own complementary picks, then care products (pots, soil, feed), which
+ * are the natural add-on to a plant, and only then Shopify's related picks (more plants, which compete with what is
+ * already in the cart).
  */
-export function rankUpsell({ inCart, recommended, catalogue }: RankInput): UpsellItem[] {
+export function rankUpsell({ inCart, complementary, related, catalogue }: RankInput): UpsellItem[] {
   const bySlug = new Map(catalogue.map((product) => [product.slug, product]));
   const taken = new Set(inCart);
   const picked: Product[] = [];
@@ -44,9 +47,9 @@ export function rankUpsell({ inCart, recommended, catalogue }: RankInput): Upsel
     picked.push(product);
   };
 
-  for (const handle of recommended) consider(bySlug.get(handle));
-  if (picked.length < MAX_UPSELL_ITEMS)
-    for (const product of catalogue) if (isCare(product)) consider(product);
+  for (const handle of complementary) consider(bySlug.get(handle));
+  for (const product of catalogue) if (isCare(product)) consider(product);
+  for (const handle of related) consider(bySlug.get(handle));
 
   return picked.slice(0, MAX_UPSELL_ITEMS).map((product) => ({
     slug: product.slug,

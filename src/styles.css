@@ -237,6 +237,80 @@
   }
 }
 
+/* "How to swipe" demonstration on the first Plant Finder card: a hand drags right (Like), back, left (Pass), back.
+   Reduced motion shows the hand still and both labels fully visible. */
+@keyframes swipe-hand {
+  0%,
+  8% {
+    transform: translateX(0) rotate(0deg);
+  }
+  28%,
+  36% {
+    transform: translateX(72px) rotate(14deg);
+  }
+  56%,
+  60% {
+    transform: translateX(0) rotate(0deg);
+  }
+  80%,
+  88% {
+    transform: translateX(-72px) rotate(-14deg);
+  }
+  100% {
+    transform: translateX(0) rotate(0deg);
+  }
+}
+
+@keyframes swipe-like {
+  0%,
+  10% {
+    opacity: 0.35;
+  }
+  28%,
+  36% {
+    opacity: 1;
+  }
+  56%,
+  100% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes swipe-pass {
+  0%,
+  60% {
+    opacity: 0.35;
+  }
+  80%,
+  88% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.35;
+  }
+}
+
+@utility animate-swipe-hand {
+  animation: swipe-hand 4.2s ease-in-out infinite;
+}
+
+@utility animate-swipe-like {
+  animation: swipe-like 4.2s ease-in-out infinite;
+}
+
+@utility animate-swipe-pass {
+  animation: swipe-pass 4.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-swipe-hand,
+  .animate-swipe-like,
+  .animate-swipe-pass {
+    animation: none !important;
+    opacity: 1;
+  }
+}
+
 /* ---- Welcome: a walk into the nursery (home page, once per session). Pure CSS animation. ---- */
 .fw-welcome {
   --u: min(100vw, 56vh);

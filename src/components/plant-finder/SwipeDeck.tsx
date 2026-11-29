@@ -1,6 +1,6 @@
 "use client";
 
-import { Heart, Undo2, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Hand, Heart, Undo2, X } from "lucide-react";
 import Image from "next/image";
 import { useRef, useState, useSyncExternalStore } from "react";
 
@@ -35,6 +35,8 @@ export default function SwipeDeck({
   const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
   const [leaving, setLeaving] = useState<Verdict | null>(null);
   const [announcement, setAnnouncement] = useState("");
+  /** Whether the person has touched the deck yet. Until then the first card shows how to swipe. */
+  const [touched, setTouched] = useState(false);
   const start = useRef<{ x: number; y: number; t: number } | null>(null);
   const reduced = useSyncExternalStore(subscribeMotion, noMotion, () => false);
 
@@ -50,6 +52,7 @@ export default function SwipeDeck({
 
   const decide = (verdict: Verdict) => {
     if (!current || leaving) return;
+    setTouched(true);
     setAnnouncement(`${verdict === "like" ? "Liked" : "Passed on"} ${current.name}.`);
     const commit = () => {
       const next = [...verdicts, verdict];
@@ -71,6 +74,7 @@ export default function SwipeDeck({
 
   const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (leaving || event.button > 0) return;
+    setTouched(true);
     event.currentTarget.setPointerCapture(event.pointerId);
     start.current = { x: event.clientX, y: event.clientY, t: event.timeStamp };
     setDrag({ x: 0, y: 0 });
@@ -169,6 +173,25 @@ export default function SwipeDeck({
                 </p>
                 <p className="text-xs text-muted-foreground">{plant.light}</p>
               </div>
+              {top && index === 0 && !touched ? (
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center rounded-[inherit] bg-forest-deep/55"
+                >
+                  <div className="absolute inset-x-4 top-4 flex items-center justify-between text-cream">
+                    <span className="animate-swipe-pass inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1.5 text-xs font-semibold uppercase tracking-wider">
+                      <ArrowLeft className="size-3.5" /> Pass
+                    </span>
+                    <span className="animate-swipe-like inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1.5 text-xs font-semibold uppercase tracking-wider">
+                      Like <ArrowRight className="size-3.5" />
+                    </span>
+                  </div>
+                  <span className="animate-swipe-hand flex size-20 items-center justify-center rounded-full bg-white/20 text-cream">
+                    <Hand className="size-9" />
+                  </span>
+                  <p className="mt-4 text-sm font-medium text-cream">Swipe the card</p>
+                </div>
+              ) : null}
               {top ? (
                 <>
                   <span
