@@ -1,14 +1,15 @@
 "use client";
 
 import { Minus, Plus, X } from "lucide-react";
+import { useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { setCartOpen } from "@/features/cart/cartSlice";
-import { removeCartLine, updateCartLine } from "@/features/cart/cartThunks";
+import { addToCart, loadUpsell, removeCartLine, updateCartLine } from "@/features/cart/cartThunks";
 import { MAX_LINE_QUANTITY } from "@/lib/cart";
-import { formatMoney } from "@/lib/format";
+import { formatMoney, formatPrice } from "@/lib/format";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 
 const money = (amount: string, currency: string) => formatMoney({ amount, currency });
@@ -16,9 +17,15 @@ const money = (amount: string, currency: string) => formatMoney({ amount, curren
 /** Slide-out cart, composed from the existing Sheet and brand tokens (same look as the mobile menu). */
 export default function MiniCart() {
   const dispatch = useAppDispatch();
-  const { cart, open, busy, error } = useAppSelector((state) => state.cart);
+  const { cart, open, busy, error, upsell } = useAppSelector((state) => state.cart);
   const lines = cart?.lines ?? [];
+  const contents = lines.map((line) => line.slug).join(",");
   const close = () => dispatch(setCartOpen(false));
+
+  // Suggestions follow what is in the cart; they are only fetched while the panel is open.
+  useEffect(() => {
+    if (open && contents) void dispatch(loadUpsell());
+  }, [open, contents, dispatch]);
 
   return (
     <Sheet open={open} onOpenChange={(next) => dispatch(setCartOpen(next))}>
@@ -125,6 +132,52 @@ export default function MiniCart() {
                 </li>
               ))}
             </ul>
+
+            {upsell.length > 0 ? (
+              <section
+                aria-labelledby="upsell-heading"
+                className="border-t border-cream/15 px-6 py-5"
+              >
+                <h3 id="upsell-heading" className="font-display text-lg text-cream">
+                  Complete the set
+                </h3>
+                <ul className="mt-3 space-y-3">
+                  {upsell.map((item) => (
+                    <li key={item.slug} className="flex items-center gap-3">
+                      <Link href={`/products/${item.slug}`} onClick={close} className="shrink-0">
+                        <Image
+                          src={item.image}
+                          alt=""
+                          width={96}
+                          height={120}
+                          sizes="48px"
+                          className="aspect-[4/5] w-12 rounded-md object-cover"
+                        />
+                      </Link>
+                      <div className="min-w-0 flex-1">
+                        <Link
+                          href={`/products/${item.slug}`}
+                          onClick={close}
+                          className="block truncate text-sm font-semibold text-cream hover:text-sage"
+                        >
+                          {item.name}
+                        </Link>
+                        <p className="text-xs text-sage">{formatPrice(item.price)}</p>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void dispatch(addToCart({ variantId: item.variantId }))}
+                        aria-label={`Add to cart: ${item.name}`}
+                        className="flex h-11 shrink-0 items-center rounded-md border border-cream/25 px-4 text-xs font-semibold text-cream transition-colors hover:bg-cream/10 disabled:opacity-50"
+                      >
+                        Add
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
 
             <div className="border-t border-cream/15 px-6 py-6">
               {error ? (

@@ -169,7 +169,7 @@ async function hydrate(stored: StoredDiagnosis): Promise<Diagnosis> {
   };
 }
 
-const catalogLines = (products: Product[]): CatalogLine[] =>
+export const catalogLines = (products: Product[]): CatalogLine[] =>
   products.map((p) => ({
     handle: p.slug,
     name: p.name,
@@ -183,7 +183,7 @@ export function plantDoctorEnabled(): boolean {
   return aiProvider() !== null;
 }
 
-async function enforceLimits(userId: string, ip: string): Promise<void> {
+export async function enforceLimits(userId: string, ip: string): Promise<void> {
   const { PLANT_DOCTOR_PER_USER_DAILY, PLANT_DOCTOR_DAILY_CAP } = aiEnv();
   await enforceRateLimit(`plant-doctor:burst:${userId}`, 3, 60);
   const daily = await rateLimiter.consume(

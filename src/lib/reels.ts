@@ -36,6 +36,15 @@ export const REEL_MEDIA_TYPES = {
   video: ["video/mp4", "video/quicktime"],
 } as const;
 
+/**
+ * What a piece of content is. Stored and sent as these keys; the names people see live in `lib/community-names.ts`.
+ *  - story: a photo or video that disappears after 24 hours (Drops)
+ *  - post: a permanent photo (Frames)
+ *  - reel: a short video that disappears after 24 hours (Flicks)
+ */
+export const REEL_FORMATS = ["story", "post", "reel"] as const;
+export type ReelFormat = (typeof REEL_FORMATS)[number];
+
 export const REEL_STATUSES = ["uploading", "pending", "approved", "rejected", "removed"] as const;
 export type ReelStatus = (typeof REEL_STATUSES)[number];
 
@@ -54,6 +63,8 @@ const text = (max: number) =>
 export const createReelSchema = z
   .object({
     kind: z.enum(["image", "video"]),
+    /** Defaults to a post for a photo and a reel for a video. */
+    format: z.enum(REEL_FORMATS).optional(),
     contentType: z.string().max(40),
     sizeBytes: z.number().int().positive(),
     // Phones report fractions of a millisecond; the length is stored as whole milliseconds.
@@ -81,6 +92,12 @@ export const createReelSchema = z
         path: ["contentType"],
         message: "This file type is not allowed.",
       });
+    }
+    if (value.format === "post" && value.kind !== "image") {
+      ctx.addIssue({ code: "custom", path: ["format"], message: "A post is a photo." });
+    }
+    if (value.format === "reel" && value.kind !== "video") {
+      ctx.addIssue({ code: "custom", path: ["format"], message: "A reel is a video." });
     }
     const limit = value.kind === "image" ? REEL_LIMITS.imageBytes : REEL_LIMITS.videoBytes;
     if (value.sizeBytes > limit) {
@@ -147,13 +164,15 @@ export type ReelProductDto = {
   price: number;
   image: string;
   inStock: boolean;
+  /** What a cart line is made from. Absent in the offline catalogue, where nothing can be bought. */
+  variantId?: string;
 };
 
 export type ReelDto = {
   id: string;
   kind: "image" | "video";
-  /** Photos are permanent "posts"; videos are "reels" that disappear after 24 hours. */
-  format: "post" | "reel";
+  /** Posts (photos) stay; stories and reels disappear 24 hours after they go live. */
+  format: ReelFormat;
   /** Opaque public handle of the author (never the account id). */
   authorKey: string;
   /** The viewer's relationship to this author ("none" for guests). */
@@ -169,11 +188,24 @@ export type ReelDto = {
   likes: number;
   comments: number;
   liked: boolean;
+  /** Whether the viewer has put it in their saved collection. */
+  saved: boolean;
   products: ReelProductDto[];
   status: ReelStatus;
   createdAt: string;
   /** When it will disappear; absent until it goes live. */
   expiresAt: string | null;
+};
+
+/** One author's live stories, oldest first, as shown in the story tray and viewer. */
+export type StoryGroupDto = {
+  authorKey: string;
+  author: string;
+  mine: boolean;
+  followStatus: FollowStatus;
+  /** True when the viewer has seen every story in the group (the tray ring turns grey). */
+  allViewed: boolean;
+  items: (ReelDto & { viewed: boolean })[];
 };
 
 export type ReelCommentDto = {

@@ -1,15 +1,18 @@
 "use client";
 
-import { Heart, ShoppingBag } from "lucide-react";
+import { Heart } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 
-import { useReelRead } from "@/components/reels/ReelsFeed";
+import SaveButton from "@/components/pulse/SaveButton";
+import ShopThis from "@/components/pulse/ShopThis";
+import { useReelRead } from "@/components/pulse/useReelRead";
+import { useReelActions } from "@/components/pulse/useReelActions";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { ApiError, apiFetch } from "@/lib/api-client";
-import { formatPrice } from "@/lib/format";
+import { FORMAT_LABEL } from "@/lib/community-names";
 import { type AuthorProfileDto, REEL_LIMITS, type ReelCommentDto, type ReelDto } from "@/lib/reels";
 
 type Comments = { comments: ReelCommentDto[]; nextCursor: string | null };
@@ -18,8 +21,7 @@ type Comments = { comments: ReelCommentDto[]; nextCursor: string | null };
 export default function ReelDialog({ reel, onClose }: { reel: ReelDto; onClose: () => void }) {
   const { read, signedIn } = useReelRead();
   const pathname = usePathname();
-  const [liked, setLiked] = useState(reel.liked);
-  const [likes, setLikes] = useState(reel.likes);
+  const { liked, likes, saved, toggleLike, toggleSave } = useReelActions(reel);
   const [comments, setComments] = useState<ReelCommentDto[]>([]);
   const [text, setText] = useState("");
   const [follow, setFollow] = useState<AuthorProfileDto["followStatus"]>("none");
@@ -46,27 +48,6 @@ export default function ReelDialog({ reel, onClose }: { reel: ReelDto; onClose: 
       error instanceof ApiError ? error.message : "Something went wrong. Please try again.",
     );
   }, []);
-
-  const toggleLike = async () => {
-    if (!signedIn) return;
-    const next = !liked;
-    setLiked(next);
-    setLikes((n) => Math.max(0, n + (next ? 1 : -1)));
-    try {
-      const result = await apiFetch<{ liked: boolean; likes: number }>(
-        `/api/reels/${reel.id}/like`,
-        {
-          method: next ? "POST" : "DELETE",
-        },
-      );
-      setLiked(result.liked);
-      setLikes(result.likes);
-    } catch (error) {
-      setLiked(!next);
-      setLikes((n) => Math.max(0, n + (next ? -1 : 1)));
-      fail(error);
-    }
-  };
 
   const toggleFollow = async () => {
     try {
@@ -106,7 +87,7 @@ export default function ReelDialog({ reel, onClose }: { reel: ReelDto; onClose: 
     <Sheet open onOpenChange={(open) => !open && onClose()}>
       <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-lg">
         <SheetTitle className="font-display text-2xl text-forest">
-          {reel.format === "reel" ? "Reel" : "Post"} by {reel.author}
+          {FORMAT_LABEL[reel.format]} by {reel.author}
         </SheetTitle>
         <SheetDescription className="sr-only">
           Picture or video, comments and linked products
@@ -156,6 +137,7 @@ export default function ReelDialog({ reel, onClose }: { reel: ReelDto; onClose: 
               </Link>
             )}
           </Button>
+          <SaveButton saved={saved} onToggle={() => void toggleSave()} />
           {signedIn && !reel.mine && reel.authorKey ? (
             <Button
               variant={follow === "none" ? "default" : "outline"}
@@ -169,7 +151,7 @@ export default function ReelDialog({ reel, onClose }: { reel: ReelDto; onClose: 
                   : "Follow"}
             </Button>
           ) : null}
-          {reel.format === "reel" && reel.expiresAt ? (
+          {reel.format !== "post" && reel.expiresAt ? (
             <span className="text-xs text-muted-foreground">
               Disappears {new Date(reel.expiresAt).toLocaleString()}
             </span>
@@ -180,30 +162,9 @@ export default function ReelDialog({ reel, onClose }: { reel: ReelDto; onClose: 
           <p className="mt-4 whitespace-pre-wrap break-words">{reel.caption}</p>
         ) : null}
 
-        {reel.products.length > 0 ? (
-          <section aria-label="Shop this" className="mt-6">
-            <h3 className="mb-2 flex items-center gap-2 font-display text-lg text-forest">
-              <ShoppingBag className="h-4 w-4" aria-hidden /> Shop this
-            </h3>
-            <ul className="space-y-2">
-              {reel.products.map((product) => (
-                <li key={product.handle}>
-                  <Link
-                    href={`/products/${product.handle}`}
-                    className="flex min-h-14 items-center gap-3 rounded-lg bg-card p-2 ring-1 ring-border hover:bg-muted"
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element -- catalogue thumbnail */}
-                    <img src={product.image} alt="" className="h-12 w-12 rounded-md object-cover" />
-                    <span className="min-w-0 flex-1 truncate">{product.name}</span>
-                    <span className="text-sm text-muted-foreground">
-                      {product.inStock ? formatPrice(product.price) : "Sold out"}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : null}
+        <div className="mt-6">
+          <ShopThis products={reel.products} />
+        </div>
 
         <section aria-label="Comments" className="mt-6">
           <h3 className="mb-2 font-display text-lg text-forest">Comments</h3>

@@ -167,6 +167,8 @@ export async function geminiResearch(input: {
   system: string;
   userText: string;
   timeoutMs: number;
+  /** Google Search grounding (default). Without it the answer comes from the model alone and has no sources. */
+  grounded?: boolean;
 }): Promise<{ text: string; sources: { url: string; title: string }[] }> {
   const data = await generate(
     input.apiKey,
@@ -174,7 +176,7 @@ export async function geminiResearch(input: {
     (model) => ({
       systemInstruction: { parts: [{ text: input.system }] },
       contents: [{ role: "user", parts: [{ text: input.userText }] }],
-      tools: [{ google_search: {} }],
+      ...(input.grounded === false ? {} : { tools: [{ google_search: {} }] }),
       generationConfig: {
         maxOutputTokens: 1200,
         temperature: 0.3,

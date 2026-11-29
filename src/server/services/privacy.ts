@@ -4,6 +4,7 @@ import { verifyPassword } from "@/server/auth/password";
 import { connectDb } from "@/server/db/connection";
 import { AuthToken } from "@/server/db/models/auth-token";
 import { Notification } from "@/server/db/models/notification";
+import { CarePlant } from "@/server/db/models/care-plant";
 import { PlantDiagnosis } from "@/server/db/models/plant-diagnosis";
 import { PushDevice } from "@/server/db/models/push-device";
 import { ShopifyOrder } from "@/server/db/models/shopify-mirror";
@@ -114,6 +115,7 @@ export async function deleteAccount(userId: string, password: string): Promise<v
     PushDevice.deleteMany({ userId: user._id }),
     Notification.deleteMany({ userId: user._id }),
     PlantDiagnosis.deleteMany({ userId: user._id }),
+    CarePlant.deleteMany({ userId: user._id }),
     eraseUserReels(userId),
   ]);
   await User.deleteOne({ _id: user._id });

@@ -68,6 +68,10 @@ const config: NextConfig = {
   experimental: { inlineCss: true },
   // Pin the workspace root to this project; otherwise Next infers it from stray lockfiles in parent folders.
   turbopack: { root: fileURLToPath(new URL(".", import.meta.url)) },
+  /** The community section was called "Reels" before it was renamed; old links and bookmarks keep working. */
+  async redirects() {
+    return [{ source: "/reels", destination: "/pulse", permanent: true }];
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

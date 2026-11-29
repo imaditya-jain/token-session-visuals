@@ -19,10 +19,13 @@ import {
   ReelLike,
   ReelProfile,
   ReelReport,
+  ReelSave,
+  StoryView,
 } from "@/server/db/models/reel";
 import { Role } from "@/server/db/models/role";
 import { SiteSetting } from "@/server/db/models/site-setting";
 import { Subscriber } from "@/server/db/models/subscriber";
+import { CarePlant } from "@/server/db/models/care-plant";
 import { PlantDiagnosis } from "@/server/db/models/plant-diagnosis";
 import { PushDevice } from "@/server/db/models/push-device";
 import { User } from "@/server/db/models/user";
@@ -36,6 +39,9 @@ import { Wishlist } from "@/server/db/models/wishlist";
 export async function ensureIndexes(): Promise<void> {
   await Promise.all([
     User.createIndexes(),
+    CarePlant.createIndexes(),
+    ReelSave.createIndexes(),
+    StoryView.createIndexes(),
     RateLimit.createIndexes(),
     AuthToken.createIndexes(),
     EmailJob.createIndexes(),

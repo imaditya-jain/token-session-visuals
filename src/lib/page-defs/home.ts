@@ -111,6 +111,36 @@ export const HOME: PageDef = {
       },
     },
     {
+      id: "services",
+      label: "Services (gardener visits and wholesale)",
+      fields: {
+        eyebrow: text("Small line above the heading", "Beyond the plants", 60, true),
+        title: text("Heading", "Let us look after them with you", 100),
+        gardenerEyebrow: text("First card: small line", "Gardener visits", 40, true),
+        gardenerTitle: text("First card: heading", "A Fernwood gardener, on a schedule", 80),
+        gardenerText: area(
+          "First card: text",
+          "We come to water, feed and prune your plants, monthly, fortnightly or weekly, in Nagpur, Pune and Mumbai.",
+          200,
+        ),
+        gardenerCta: link("First card: button", {
+          label: "See gardener plans",
+          href: "/gardener-services",
+        }),
+        wholesaleEyebrow: text("Second card: small line", "Wholesale", 40, true),
+        wholesaleTitle: text("Second card: heading", "Planting for a business?", 80),
+        wholesaleText: area(
+          "Second card: text",
+          "Trade pricing for cafés, florists, designers and retailers. Tell us about your business and we will be in touch.",
+          200,
+        ),
+        wholesaleCta: link("Second card: button", {
+          label: "Apply for wholesale",
+          href: "/wholesale",
+        }),
+      },
+    },
+    {
       id: "gifts",
       label: "Gifts & bouquets teaser",
       fields: {

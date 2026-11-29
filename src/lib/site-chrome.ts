@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { COMMUNITY } from "@/lib/community-names";
 import { safeHref } from "@/lib/rich-text/parse";
 import { configureZodForBrowser } from "@/lib/zod-browser";
 
@@ -166,7 +167,7 @@ export const DEFAULT_CHROME: SiteChrome = {
       { label: "Shop Plants", href: "/shop", children: [] },
       { label: "Collections", href: "/collections", children: [] },
       { label: "Journal", href: "/blog", children: [] },
-      { label: "Reels", href: "/reels", children: [] },
+      { label: COMMUNITY.section, href: COMMUNITY.sectionPath, children: [] },
       { label: "About us", href: "/about", children: [] },
     ],
   },
