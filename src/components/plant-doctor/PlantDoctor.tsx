@@ -267,6 +267,24 @@ function Result({ record, onAgain }: { record: DiagnosisRecord; onAgain: () => v
         </section>
       ) : null}
 
+      <aside className="rounded-3xl bg-forest-deep p-6 text-cream sm:p-8">
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-sage">
+          Rather not do it yourself?
+        </p>
+        <h3 className="mt-2 font-display text-2xl font-medium">
+          A Fernwood gardener can care for it for you
+        </h3>
+        <p className="mt-2 max-w-xl text-sm leading-relaxed text-cream/80">
+          Watering, feeding and treatment on a schedule that suits you.
+        </p>
+        <Link
+          href="/gardener-services"
+          className="mt-4 inline-flex min-h-11 items-center rounded-full bg-cream px-6 text-sm font-semibold text-forest-deep hover:bg-sage-light"
+        >
+          See gardener plans
+        </Link>
+      </aside>
+
       <p className="flex gap-3 rounded-2xl bg-sage-light/60 p-5 text-xs leading-relaxed text-muted-foreground">
         <ShieldCheck className="mt-0.5 size-4 shrink-0 text-forest" aria-hidden />
         {PLANT_DOCTOR_DISCLAIMER}
