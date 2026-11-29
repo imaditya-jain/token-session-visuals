@@ -12,6 +12,9 @@ import { Leaf, PackageCheck, Ruler, ShieldCheck, Sun, Truck } from "lucide-react
 import WishlistButton from "@/components/storefront/WishlistButton";
 import GiftBuy from "@/components/gifts/GiftBuy";
 import { isBouquet, isGift } from "@/lib/gift";
+import BoughtTogether from "@/components/storefront/BoughtTogether";
+import { proseClass } from "@/components/content/prose";
+import { getUpsell } from "@/server/services/upsell";
 import ProductBuyButton from "@/components/storefront/ProductBuyButton";
 import Header from "@/components/storefront/Header";
 import ProductCard from "@/components/storefront/ProductCard";
@@ -20,6 +23,7 @@ import {
   formatPrice,
   getCollection,
   getProduct,
+  getProductDescription,
   getProducts,
   getRelatedProducts,
 } from "@/data/catalog";
@@ -64,10 +68,20 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   if (!product) notFound();
 
   const collectionSlug = product.collectionSlugs[0];
-  const [collection, relatedProducts] = await Promise.all([
+  const [collection, relatedProducts, descriptionHtml] = await Promise.all([
     collectionSlug ? getCollection(collectionSlug) : undefined,
     getRelatedProducts(product),
+    getProductDescription(slug),
   ]);
+  // Complementary items (care products first). Anything already shown in "You may also like" is left out so
+  // the same card never appears twice on the page. Gifts and bouquets have their own forms.
+  const together =
+    product.inStock && product.variantId && !isGift(product)
+      ? await getUpsell(
+          [slug],
+          relatedProducts.map((related) => related.slug),
+        )
+      : [];
   const detailLabel =
     product.category === "House Plants" || product.category === "Succulents & Cacti"
       ? "Light"
@@ -233,6 +247,28 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
             ) : null}
           </div>
         </section>
+
+        {descriptionHtml ? (
+          <section
+            aria-label={`About ${product.name}`}
+            className="mx-auto max-w-3xl px-4 pb-12 sm:px-6 lg:px-8"
+          >
+            <div className={proseClass} dangerouslySetInnerHTML={{ __html: descriptionHtml }} />
+          </section>
+        ) : null}
+
+        {together.length > 0 && product.variantId ? (
+          <BoughtTogether
+            main={{
+              slug: product.slug,
+              name: product.name,
+              image: product.image,
+              price: product.price,
+              variantId: product.variantId,
+            }}
+            suggestions={together.slice(0, 2)}
+          />
+        ) : null}
 
         {relatedProducts.length > 0 ? (
           <section className="relative bg-sage-light/50 pb-14 pt-20 sm:pb-20 sm:pt-28">

@@ -1,0 +1,1194 @@
+{
+ "monstera-deliciosa": {
+  "kind": "plant",
+  "about": [
+   "The Swiss cheese plant is the houseplant that made indoor jungles popular. Its glossy, heart-shaped leaves split and develop their signature holes (fenestrations) as the plant matures, so every new leaf is a little bigger and more dramatic than the last.",
+   "It is a climber by nature. Given a moss pole or sturdy stake it will grow upward and produce larger, more deeply cut leaves; left to sprawl it stays more compact. Either way it makes a strong statement beside a sofa or in a bright corner."
+  ],
+  "care": [
+   [
+    "Light",
+    "Bright, indirect light. A spot a metre or two from an east or west window suits it. Direct midday sun can scorch the leaves."
+   ],
+   [
+    "Water",
+    "Water thoroughly when the top 5 cm (2 in) of soil feels dry, usually about once a week in the growing season and less in winter."
+   ],
+   [
+    "Humidity",
+    "Average home humidity is fine. Occasional misting or wiping the leaves keeps them glossy and dust-free."
+   ],
+   [
+    "Feeding",
+    "A balanced liquid feed once a month from spring to late summer."
+   ]
+  ],
+  "notes": [
+   "Mildly toxic if chewed: keep away from cats, dogs and small children.",
+   "Yellow leaves usually mean too much water; brown, crispy edges usually mean too little light or very dry air.",
+   "Repot every two years into a pot one size larger, in spring."
+  ]
+ },
+ "snake-plant-laurentii": {
+  "kind": "plant",
+  "about": [
+   "Upright, sword-shaped leaves with a golden edge make the snake plant one of the most architectural houseplants you can own. It is also one of the most forgiving: it tolerates dim corners, irregular watering and the occasional forgotten week.",
+   "Its slow, tidy growth suits narrow spaces such as hallways, bedrooms and office desks, and it rarely needs repotting."
+  ],
+  "care": [
+   [
+    "Light",
+    "Tolerates low light and grows steadily in bright, indirect light. Avoid long hours of harsh direct sun."
+   ],
+   [
+    "Water",
+    "Let the soil dry out completely between waterings, roughly every two to three weeks. Water less in winter."
+   ],
+   [
+    "Humidity",
+    "Happy in normal household air."
+   ],
+   [
+    "Feeding",
+    "Feed lightly two or three times during spring and summer."
+   ]
+  ],
+  "notes": [
+   "Overwatering is the one thing that reliably harms it: soft, mushy leaf bases mean the roots are too wet.",
+   "Mildly toxic to pets if eaten.",
+   "Use a pot with drainage holes and a free-draining mix."
+  ]
+ },
+ "fiddle-leaf-fig": {
+  "kind": "plant",
+  "about": [
+   "Large, violin-shaped leaves on an elegant upright trunk give the fiddle-leaf fig its sculptural look. It is the plant designers reach for when a room needs height and presence.",
+   "It rewards consistency. Once it settles into a bright spot it grows steadily and puts out new leaves from the top; it dislikes being moved around, so choose its home carefully."
+  ],
+  "care": [
+   [
+    "Light",
+    "Bright, filtered light near a window. A few hours of gentle morning sun is fine."
+   ],
+   [
+    "Water",
+    "Water when the top 3 to 5 cm of soil is dry, then drain well. Never leave it standing in water."
+   ],
+   [
+    "Humidity",
+    "Moderate. Keep it away from heaters, air conditioners and cold draughts."
+   ],
+   [
+    "Feeding",
+    "Balanced liquid feed every month in spring and summer."
+   ]
+  ],
+  "notes": [
+   "Rotate the pot a quarter turn every few weeks so it grows evenly toward the light.",
+   "Wipe the leaves with a damp cloth so they can absorb light efficiently.",
+   "The sap can irritate skin and is harmful if eaten by pets."
+  ]
+ },
+ "peace-lily": {
+  "kind": "plant",
+  "about": [
+   "The peace lily is loved for its deep green leaves and elegant white blooms, which are really modified leaves called spathes. It brings a calm, fresh look to bedrooms, bathrooms and offices.",
+   "It is also an honest communicator: the leaves droop when it is thirsty and perk up within hours of a good drink."
+  ],
+  "care": [
+   [
+    "Light",
+    "Medium, indirect light. It tolerates lower light but flowers best in a bright room without direct sun."
+   ],
+   [
+    "Water",
+    "Keep the soil lightly moist; water when the top 2 to 3 cm feels dry. Use room-temperature water."
+   ],
+   [
+    "Humidity",
+    "Enjoys humidity, so a bathroom or a pebble tray helps."
+   ],
+   [
+    "Feeding",
+    "Feed every four to six weeks in spring and summer."
+   ]
+  ],
+  "notes": [
+   "Brown leaf tips are commonly caused by dry air or mineral build-up from tap water.",
+   "Toxic to cats, dogs and people if eaten.",
+   "Remove spent flowers at the base of the stalk to encourage new ones."
+  ]
+ },
+ "calathea-orbifolia": {
+  "kind": "plant",
+  "about": [
+   "Wide, round leaves striped in silver and green make the calathea orbifolia one of the most decorative foliage plants. The leaves move with the day, rising in the evening and opening again in the morning.",
+   "It is a little more particular than a snake plant, but steady humidity and gentle light keep it thriving."
+  ],
+  "care": [
+   [
+    "Light",
+    "Medium, indirect light. Direct sun fades and burns the leaves."
+   ],
+   [
+    "Water",
+    "Keep the soil evenly moist but never soggy. Filtered or rainwater is kinder than hard tap water."
+   ],
+   [
+    "Humidity",
+    "Loves high humidity. Group it with other plants, use a humidifier or keep it in a bright bathroom."
+   ],
+   [
+    "Feeding",
+    "Half-strength liquid feed once a month in spring and summer."
+   ]
+  ],
+  "notes": [
+   "Crispy edges usually point to dry air or hard water.",
+   "Generally considered safe for cats and dogs.",
+   "Keep it away from radiators and draughts."
+  ]
+ },
+ "zz-plant": {
+  "kind": "plant",
+  "about": [
+   "Glossy, deep green leaves on arching stems give the ZZ plant a polished look that suits any room. It stores water in thick underground rhizomes, which is why it shrugs off neglect.",
+   "If you travel often, or have a dim room that other plants refuse, this is a very good choice."
+  ],
+  "care": [
+   [
+    "Light",
+    "Thrives in low light and grows faster in medium, indirect light. Keep out of strong direct sun."
+   ],
+   [
+    "Water",
+    "Water every two to four weeks, only once the soil is dry right through."
+   ],
+   [
+    "Humidity",
+    "Normal household humidity."
+   ],
+   [
+    "Feeding",
+    "A light feed two or three times in the growing season."
+   ]
+  ],
+  "notes": [
+   "Yellowing leaves almost always mean overwatering.",
+   "All parts are toxic if eaten, so keep away from pets and children.",
+   "Wash your hands after pruning or repotting."
+  ]
+ },
+ "bird-of-paradise": {
+  "kind": "plant",
+  "about": [
+   "Big, paddle-shaped leaves and a tropical silhouette make the bird of paradise a living centrepiece. In a bright home it grows into a lush, architectural plant that turns an empty corner into a feature.",
+   "It enjoys the sun more than most houseplants, so give it your brightest window."
+  ],
+  "care": [
+   [
+    "Light",
+    "Bright light with a few hours of direct sun. A south or west window works well."
+   ],
+   [
+    "Water",
+    "Water when the top 3 to 5 cm of soil is dry, and drain fully. Reduce in winter."
+   ],
+   [
+    "Humidity",
+    "Appreciates humidity; wipe or mist the leaves to keep them clean."
+   ],
+   [
+    "Feeding",
+    "Feed every two to four weeks in spring and summer."
+   ]
+  ],
+  "notes": [
+   "Leaves naturally split in breezes; this is normal and not a sign of poor health.",
+   "Indoor flowering is uncommon and needs a mature plant and plenty of light.",
+   "Can upset pets if eaten."
+  ]
+ },
+ "white-phalaenopsis-orchid": {
+  "kind": "plant",
+  "about": [
+   "Arching stems of white blooms make the phalaenopsis the most popular orchid in the world, and one of the easiest to keep happy at home. A single flowering spike can stay in bloom for weeks.",
+   "Unlike most houseplants, it grows on bark in the wild, so it likes an open, airy mix rather than ordinary soil."
+  ],
+  "care": [
+   [
+    "Light",
+    "Bright, indirect light. An east window is ideal; avoid direct afternoon sun."
+   ],
+   [
+    "Water",
+    "About once a week, let water run through the bark, drain completely and never leave the pot sitting in water."
+   ],
+   [
+    "Humidity",
+    "Moderate. Keep away from cold draughts and hot radiators."
+   ],
+   [
+    "Feeding",
+    "A weak orchid feed every second watering while it is growing."
+   ]
+  ],
+  "notes": [
+   "After the flowers fall, cut the spike just above a node and it may bloom again.",
+   "Silvery, healthy roots are a good sign; mushy brown roots mean too much water.",
+   "Considered safe for cats and dogs."
+  ]
+ },
+ "echeveria-perle": {
+  "kind": "plant",
+  "about": [
+   "A tight rosette of dusty blue-grey leaves with a soft pink blush makes this echeveria a small, sculptural plant that looks like a flower carved in stone.",
+   "It stays compact, so it suits a sunny windowsill, a shallow dish or a mixed succulent arrangement."
+  ],
+  "care": [
+   [
+    "Light",
+    "Bright light, including several hours of direct sun. Less light makes it stretch and fade."
+   ],
+   [
+    "Water",
+    "Water deeply, then let the soil dry out completely. Every two to three weeks is typical, less in winter."
+   ],
+   [
+    "Soil",
+    "Gritty, fast-draining cactus mix in a pot with drainage."
+   ],
+   [
+    "Feeding",
+    "A diluted succulent feed once or twice in spring and summer."
+   ]
+  ],
+  "notes": [
+   "Water the soil, not the rosette; standing water in the centre can cause rot.",
+   "Lower leaves drying and shrivelling is normal as the plant grows.",
+   "Considered safe for cats and dogs."
+  ]
+ },
+ "golden-barrel-cactus": {
+  "kind": "plant",
+  "about": [
+   "A round, ribbed cactus covered in golden spines, the barrel cactus is a slow-growing sun lover that looks as good on a patio table as it does indoors by a south window.",
+   "Over the years it develops a larger, more perfect globe, and mature plants may produce a ring of small yellow flowers."
+  ],
+  "care": [
+   [
+    "Light",
+    "Full sun. A south-facing window or a bright outdoor spot is best."
+   ],
+   [
+    "Water",
+    "Water well about once a month in summer and very little in winter, always letting the soil dry fully."
+   ],
+   [
+    "Soil",
+    "Gritty cactus mix in a pot with good drainage."
+   ],
+   [
+    "Feeding",
+    "A cactus feed once or twice during summer."
+   ]
+  ],
+  "notes": [
+   "The spines are sharp. Handle with thick gloves or a folded newspaper when repotting.",
+   "Soft, discoloured patches at the base usually mean it has been kept too wet.",
+   "Keep out of reach of children and pets."
+  ]
+ },
+ "jade-plant": {
+  "kind": "plant",
+  "about": [
+   "Thick, glossy leaves on woody stems give the jade plant the look of a miniature tree. It is a classic long-lived houseplant, often passed from one generation to the next.",
+   "With bright light and patient watering it slowly builds a sturdy trunk and may flower in winter."
+  ],
+  "care": [
+   [
+    "Light",
+    "Bright light, including some direct sun. Low light makes it leggy."
+   ],
+   [
+    "Water",
+    "Water when the soil is dry, about every two to three weeks, and less in winter."
+   ],
+   [
+    "Soil",
+    "Free-draining succulent or cactus mix."
+   ],
+   [
+    "Feeding",
+    "Feed lightly in spring and summer."
+   ]
+  ],
+  "notes": [
+   "Wrinkled leaves mean thirst; soft, dropping leaves usually mean too much water.",
+   "Pruning above a leaf pair encourages a bushier, tree-like shape.",
+   "Mildly toxic to pets if eaten."
+  ]
+ },
+ "string-of-pearls": {
+  "kind": "plant",
+  "about": [
+   "Long, trailing strands of bead-like leaves make string of pearls one of the most eye-catching hanging plants. Spilling over a shelf or from a hanging pot, it looks like a green waterfall.",
+   "Its round leaves store water, so it prefers to be a little dry rather than too wet."
+  ],
+  "care": [
+   [
+    "Light",
+    "Bright, indirect light, with a little gentle morning sun."
+   ],
+   [
+    "Water",
+    "Water when the pearls look slightly less plump and the soil is dry, roughly every two weeks. Reduce in winter."
+   ],
+   [
+    "Soil",
+    "Very free-draining succulent mix in a pot with drainage."
+   ],
+   [
+    "Feeding",
+    "A light feed once or twice in the growing season."
+   ]
+  ],
+  "notes": [
+   "Overwatering is the most common cause of decline; shrivelled strands often mean a dry spell, mushy ones too much water.",
+   "Toxic to pets if eaten, so hang it out of reach.",
+   "Pin trimmed strands into soil to grow new plants."
+  ]
+ },
+ "terracotta-pot-trio": {
+  "kind": "pot",
+  "about": [
+   "Three classic terracotta pots in graduated sizes (4\", 6\" and 8\") for a plant family that grows with you. The warm, natural clay suits almost any plant and any room.",
+   "Terracotta is porous, so it breathes: soil dries more evenly and roots are less prone to sitting wet, which is helpful for succulents, herbs and most houseplants."
+  ],
+  "care": [
+   [
+    "Sizes",
+    "Set of 3: 4\", 6\" and 8\"."
+   ],
+   [
+    "Drainage",
+    "Drainage holes included. Use a saucer to protect shelves and sills."
+   ],
+   [
+    "Care",
+    "Soak new pots in water for a few minutes before planting so they do not pull moisture from the soil."
+   ]
+  ],
+  "notes": [
+   "Over time the clay may develop a pale mineral patina; this is natural.",
+   "Terracotta can crack in hard frost, so bring pots under cover in winter.",
+   "Plants in terracotta usually need watering a little more often."
+  ]
+ },
+ "speckled-ceramic-planter": {
+  "kind": "pot",
+  "about": [
+   "A hand-finished ceramic planter with a speckled glaze and a calm, modern shape. At 7\" across it fits a medium houseplant and looks right on a sideboard, desk or windowsill.",
+   "It is glazed inside and out, so it does not wick moisture from the soil."
+  ],
+  "care": [
+   [
+    "Size",
+    "7\" diameter."
+   ],
+   [
+    "Finish",
+    "Glazed inside and out."
+   ],
+   [
+    "Care",
+    "Wipe clean with a damp cloth. Avoid abrasive cleaners."
+   ]
+  ],
+  "notes": [
+   "Because it is glazed, water less often than you would in terracotta.",
+   "Keep the plant in a nursery pot with drainage holes inside the planter if the planter has none, and empty any water that collects at the bottom.",
+   "Lift rather than drag it across wooden surfaces."
+  ]
+ },
+ "hanging-jute-planter": {
+  "kind": "pot",
+  "about": [
+   "A natural jute hanging planter that lifts a plant off the shelf and into the air. It fits a standard 6\" pot, with a 32\" drop that lets trailing plants hang freely.",
+   "The woven texture brings a relaxed, organic look to windows, porches and bright corners."
+  ],
+  "care": [
+   [
+    "Fits",
+    "6\" pots."
+   ],
+   [
+    "Drop length",
+    "32\"."
+   ],
+   [
+    "Material",
+    "Natural jute."
+   ]
+  ],
+  "notes": [
+   "Hang from a secure hook rated for the weight of a watered pot.",
+   "Take the plant down to water, and let it drain before rehanging so no water drips on the floor.",
+   "Natural fibre can darken with age and is best kept out of constant rain."
+  ]
+ },
+ "concrete-pot-set": {
+  "kind": "pot",
+  "about": [
+   "Two sealed concrete pots (6\" and 8\") with a solid, matte, architectural look. Their weight keeps taller plants stable and their neutral tone lets foliage stand out.",
+   "They are sealed and frost-proof, so they work on a balcony or terrace as well as indoors."
+  ],
+  "care": [
+   [
+    "Sizes",
+    "Set of 2: 6\" and 8\"."
+   ],
+   [
+    "Finish",
+    "Sealed concrete, frost-proof."
+   ],
+   [
+    "Care",
+    "Wipe with a damp cloth. Avoid harsh chemicals."
+   ]
+  ],
+  "notes": [
+   "Concrete is heavy; position the pot before you fill it.",
+   "Slight variations in colour and texture are part of the material.",
+   "Lift, don't drag, to protect the base and your floor."
+  ]
+ },
+ "heirloom-seed-collection": {
+  "kind": "tool",
+  "about": [
+   "Five packets of seeds for flowers, herbs and vegetables, chosen for gardeners who like to grow something from the very beginning. A good first collection for a windowsill, balcony or a sunny corner of the garden.",
+   "Growing from seed is slow and satisfying, and it is the most affordable way to fill a space with plants."
+  ],
+  "care": [
+   [
+    "Contents",
+    "5 packets: flowers, herbs and vegetables."
+   ],
+   [
+    "Sowing",
+    "Follow the instructions on each packet for depth, spacing and season."
+   ],
+   [
+    "Storage",
+    "Keep unused seed cool, dry and dark."
+   ]
+  ],
+  "notes": [
+   "Use fresh seed-starting mix and keep it evenly moist while seeds germinate.",
+   "Thin seedlings once they have their first true leaves so the strongest can grow.",
+   "Different seeds suit different seasons; check each packet before sowing."
+  ]
+ },
+ "brass-watering-can": {
+  "kind": "tool",
+  "about": [
+   "A 1.2 litre brass watering can with a long spout for precise watering. It is made for houseplants, where a slow, controlled pour reaches the soil without soaking the leaves.",
+   "It is as much an object as a tool: it looks lovely on a shelf or windowsill."
+  ],
+  "care": [
+   [
+    "Capacity",
+    "1.2 L."
+   ],
+   [
+    "Height",
+    "9\"."
+   ],
+   [
+    "Material",
+    "Brass, which develops a soft patina over time."
+   ]
+  ],
+  "notes": [
+   "Empty and dry the can after use to keep the finish bright.",
+   "Polish with a soft cloth if you prefer the shiny look; leave it for a warm, aged tone.",
+   "Use for water only."
+  ]
+ },
+ "garden-tool-set": {
+  "kind": "tool",
+  "about": [
+   "A trowel and pruners made from stainless steel with beech handles. Together they cover the basics of potting, planting and tidying, and they feel good in the hand.",
+   "Stainless steel resists rust and wipes clean easily, and the beech handles are smooth and sturdy."
+  ],
+  "care": [
+   [
+    "Contents",
+    "Trowel and pruners."
+   ],
+   [
+    "Materials",
+    "Stainless steel and beech."
+   ],
+   [
+    "Care",
+    "Wipe clean and dry after use. A little oil on the blades and handles keeps them looking new."
+   ]
+  ],
+  "notes": [
+   "Store dry, away from damp.",
+   "Wipe the pruner blades with alcohol between plants to avoid spreading disease.",
+   "Keep out of reach of children."
+  ]
+ },
+ "walnut-pruners-twine": {
+  "kind": "tool",
+  "about": [
+   "Bypass pruners with walnut handles and a roll of twine: a tidy pair for trimming, shaping and tying in climbers or stakes.",
+   "Bypass blades cut cleanly past each other, which is kinder to living stems than crushing blades."
+  ],
+  "care": [
+   [
+    "Blade",
+    "Bypass."
+   ],
+   [
+    "Handles",
+    "8\" walnut."
+   ],
+   [
+    "Includes",
+    "Twine for tying and staking."
+   ]
+  ],
+  "notes": [
+   "Wipe the blades clean and dry after each use.",
+   "Cut just above a leaf node or outward-facing bud for the neatest growth.",
+   "Keep the blades closed and stored out of reach of children."
+  ]
+ },
+ "succulent-gift-planter": {
+  "kind": "gift",
+  "about": [
+   "A hand-arranged planter of hardy succulents, ready to give. It arrives looking finished and asks very little of the person who receives it.",
+   "A good choice for birthdays, housewarmings and desks."
+  ],
+  "care": [
+   [
+    "Light",
+    "Bright light, with some direct sun."
+   ],
+   [
+    "Water",
+    "Water deeply, then let the soil dry out. About every two to three weeks."
+   ],
+   [
+    "Placement",
+    "A sunny windowsill or bright shelf."
+   ]
+  ],
+  "notes": [
+   "Plants in a shared planter grow at different speeds; trim and tidy as they fill out.",
+   "Water the soil, not the leaves.",
+   "Keep out of reach of pets that chew plants."
+  ]
+ },
+ "potted-orchid-gift": {
+  "kind": "gift",
+  "about": [
+   "A flowering orchid in a pot, a lasting gift for birthdays, thank-yous and new homes. Its blooms stay fresh for weeks and the plant can flower again.",
+   "It looks elegant on a table, desk or windowsill."
+  ],
+  "care": [
+   [
+    "Light",
+    "Bright, indirect light."
+   ],
+   [
+    "Water",
+    "About once a week; let it drain well and never leave it standing in water."
+   ],
+   [
+    "Placement",
+    "Away from draughts and direct afternoon sun."
+   ]
+  ],
+  "notes": [
+   "After flowering, cut the spike back above a node and the plant may bloom again.",
+   "Silvery roots are healthy; mushy brown roots mean too much water.",
+   "Considered safe for cats and dogs."
+  ]
+ },
+ "potted-flower-bouquet": {
+  "kind": "gift",
+  "about": [
+   "Flowers that keep growing: a bouquet-style arrangement planted in a terracotta pot instead of cut and wrapped. It gives the pleasure of a bouquet with a much longer life.",
+   "A thoughtful gift for people who prefer something living."
+  ],
+  "care": [
+   [
+    "Light",
+    "Bright light."
+   ],
+   [
+    "Water",
+    "Keep the soil lightly moist, checking every few days."
+   ],
+   [
+    "Placement",
+    "A bright windowsill or sheltered outdoor spot."
+   ]
+  ],
+  "notes": [
+   "Remove spent flowers to encourage new ones.",
+   "Bring outdoors in mild weather for the best flowering.",
+   "Repot into a larger pot when the plants fill it."
+  ]
+ },
+ "herb-grow-kit": {
+  "kind": "gift",
+  "about": [
+   "A starter set for growing fresh herbs at home, a thoughtful gift for anyone who loves to cook. Fresh leaves are a short walk from the kitchen.",
+   "A good first step into growing food."
+  ],
+  "care": [
+   [
+    "Light",
+    "A sunny windowsill, ideally four to six hours of light."
+   ],
+   [
+    "Water",
+    "Keep the soil lightly moist; do not let it dry out completely."
+   ],
+   [
+    "Harvest",
+    "Pick leaves often from the top to keep plants bushy."
+   ]
+  ],
+  "notes": [
+   "Follow the instructions in the kit for sowing.",
+   "Rotate the pot so seedlings grow evenly.",
+   "Pinch off flower buds to keep leaf flavour strong."
+  ]
+ },
+ "bonsai-starter-kit": {
+  "kind": "gift",
+  "about": [
+   "Everything to begin a first bonsai: a gift for the patient gardener. A bonsai is an ordinary tree kept small by careful pruning and care, so it rewards attention over years.",
+   "It is a calm, rewarding hobby and a conversation piece."
+  ],
+  "care": [
+   [
+    "Light",
+    "Bright light."
+   ],
+   [
+    "Water",
+    "Check the soil daily; water when the top begins to dry, as small pots dry quickly."
+   ],
+   [
+    "Pruning",
+    "Trim new growth lightly to keep the shape."
+   ]
+  ],
+  "notes": [
+   "Follow the kit's instructions for sowing or planting.",
+   "Never let the soil dry out completely.",
+   "Patience is part of the pleasure."
+  ]
+ },
+ "plant-care-essentials-trio": {
+  "kind": "gift",
+  "about": [
+   "A trio of care essentials for new plant owners and seasoned collectors alike. A practical gift that helps plants thrive.",
+   "Good for housewarmings and first plants."
+  ],
+  "care": [
+   [
+    "Use",
+    "Follow the instructions on each item."
+   ],
+   [
+    "Storage",
+    "Keep in a cool, dry place."
+   ],
+   [
+    "Gifting",
+    "Arrives ready to give."
+   ]
+  ],
+  "notes": [
+   "Pair with a plant for a complete gift.",
+   "Read labels carefully before using on a plant for the first time.",
+   "Keep care products out of reach of children and pets."
+  ]
+ },
+ "terracotta-gift-set": {
+  "kind": "gift",
+  "about": [
+   "Handmade terracotta pots planted up as a gift set, with a small plant ready to display. It arrives looking finished and ready for a shelf or windowsill.",
+   "Terracotta gives plants a natural, breathable home."
+  ],
+  "care": [
+   [
+    "Light",
+    "Match the plant: bright light for most small plants."
+   ],
+   [
+    "Water",
+    "Terracotta dries quickly, so check the soil every few days."
+   ],
+   [
+    "Placement",
+    "Use a saucer to protect surfaces."
+   ]
+  ],
+  "notes": [
+   "Pots may develop a pale patina over time; it is natural.",
+   "Bring pots under cover in hard frost.",
+   "Repot when the roots fill the pot."
+  ]
+ },
+ "air-plant-gift-box": {
+  "kind": "gift",
+  "about": [
+   "Air plants in a glass terrarium, no soil needed, which makes them an easy gift. They absorb water and nutrients through their leaves.",
+   "A modern, low-mess way to bring a little green indoors."
+  ],
+  "care": [
+   [
+    "Light",
+    "Bright, indirect light."
+   ],
+   [
+    "Water",
+    "Soak or mist once or twice a week, then shake off excess water and let them dry within a few hours."
+   ],
+   [
+    "Placement",
+    "Good airflow, away from direct afternoon sun."
+   ]
+  ],
+  "notes": [
+   "Never leave air plants sitting in water.",
+   "Dry, curled leaves mean thirst.",
+   "Considered safe for cats and dogs."
+  ]
+ },
+ "gardeners-thank-you-hamper": {
+  "kind": "gift",
+  "about": [
+   "A hamper for the gardener in your life: a thank-you that is generous and thoughtful. It is packed to be opened and enjoyed.",
+   "Ideal for a thank-you, a congratulations or a seasonal gift."
+  ],
+  "care": [
+   [
+    "Gifting",
+    "Arrives ready to give."
+   ],
+   [
+    "Use",
+    "Follow the instructions on each item."
+   ],
+   [
+    "Storage",
+    "Keep in a cool, dry place."
+   ]
+  ],
+  "notes": [
+   "Add a handwritten note when you order.",
+   "Check the photos for what the hamper includes.",
+   "Keep care products away from children and pets."
+  ]
+ },
+ "cactus-gift-pot": {
+  "kind": "gift",
+  "about": [
+   "A small cactus in a terracotta pot, a low-fuss gift that thrives on neglect. It suits desks, shelves and sunny windowsills.",
+   "A kind gift for someone who thinks they cannot keep plants alive."
+  ],
+  "care": [
+   [
+    "Light",
+    "Full sun, ideally a south or west window."
+   ],
+   [
+    "Water",
+    "Water well every three to four weeks in summer and rarely in winter."
+   ],
+   [
+    "Soil",
+    "Free-draining cactus mix."
+   ]
+  ],
+  "notes": [
+   "Spines are sharp; handle with care.",
+   "Soft discoloured patches mean it has been kept too wet.",
+   "Keep out of reach of children and pets."
+  ]
+ },
+ "neem-oil-plant-spray": {
+  "kind": "care",
+  "about": [
+   "Cold-pressed neem oil spray for houseplants. A gentle first step against mites, aphids and other common pests.",
+   "Used regularly, it can also help keep leaves clean and protected."
+  ],
+  "care": [
+   [
+    "Use",
+    "Shake well and spray the tops and undersides of leaves."
+   ],
+   [
+    "Timing",
+    "Apply in the evening or out of direct sun."
+   ],
+   [
+    "Repeat",
+    "Follow the label for how often to reapply."
+   ]
+  ],
+  "notes": [
+   "Test on one leaf and wait a day before treating the whole plant.",
+   "Always follow the instructions on the label.",
+   "Keep out of reach of children and pets."
+  ]
+ },
+ "insecticidal-soap-spray": {
+  "kind": "care",
+  "about": [
+   "Ready-to-use soap spray that smothers soft-bodied pests such as aphids and whitefly. It is a gentle option for indoor plants.",
+   "It works on contact, so thorough coverage matters."
+  ],
+  "care": [
+   [
+    "Use",
+    "Spray directly on pests, including the undersides of leaves."
+   ],
+   [
+    "Timing",
+    "Apply out of direct sun."
+   ],
+   [
+    "Repeat",
+    "Follow the label for how often to reapply."
+   ]
+  ],
+  "notes": [
+   "Test on one leaf first.",
+   "Always follow the instructions on the label.",
+   "Keep out of reach of children and pets."
+  ]
+ },
+ "copper-fungicide-houseplants": {
+  "kind": "care",
+  "about": [
+   "A copper-based fungicide used against leaf spot and blight on indoor plants. Early treatment gives the best chance of stopping the spread.",
+   "Remove badly affected leaves before treating."
+  ],
+  "care": [
+   [
+    "Use",
+    "Follow the label for mixing and application."
+   ],
+   [
+    "Timing",
+    "Apply to dry leaves, out of direct sun."
+   ],
+   [
+    "Repeat",
+    "Follow the label for how often to reapply."
+   ]
+  ],
+  "notes": [
+   "Always follow the instructions on the label.",
+   "Improve airflow and avoid wetting leaves when watering.",
+   "Keep out of reach of children and pets."
+  ]
+ },
+ "balanced-liquid-plant-food": {
+  "kind": "care",
+  "about": [
+   "A balanced liquid feed for leafy houseplants, used through the growing season. It gives plants the nutrients that potting soil runs out of over time.",
+   "Feeding supports new growth and healthy leaf colour."
+  ],
+  "care": [
+   [
+    "Use",
+    "Dilute as directed on the label and water it into the soil."
+   ],
+   [
+    "Timing",
+    "Spring through summer; reduce or stop in winter."
+   ],
+   [
+    "Frequency",
+    "Follow the label; more is not better."
+   ]
+  ],
+  "notes": [
+   "Never feed a dry or stressed plant; water first.",
+   "Over-feeding can burn roots; flush with plain water if in doubt.",
+   "Keep out of reach of children and pets."
+  ]
+ },
+ "slow-release-feeding-sticks": {
+  "kind": "care",
+  "about": [
+   "Push a stick into the soil and it feeds the plant for weeks. A tidy, low-effort way to keep houseplants fed.",
+   "Good for busy plant owners who forget to feed."
+  ],
+  "care": [
+   [
+    "Use",
+    "Push sticks into the soil near the edge of the pot."
+   ],
+   [
+    "Timing",
+    "Follow the label for how many sticks to use and how often."
+   ],
+   [
+    "Season",
+    "Use during the growing season."
+   ]
+  ],
+  "notes": [
+   "Water the plant after inserting the sticks.",
+   "Keep sticks away from the stem.",
+   "Keep out of reach of children and pets."
+  ]
+ },
+ "well-draining-potting-mix": {
+  "kind": "care",
+  "about": [
+   "A light, airy mix with bark and perlite that helps prevent soggy roots. A good everyday mix for most houseplants.",
+   "Fresh soil also gives a plant a new supply of nutrients."
+  ],
+  "care": [
+   [
+    "Use",
+    "Fill around the root ball and press gently."
+   ],
+   [
+    "Pack",
+    "5 litre bag."
+   ],
+   [
+    "Best for",
+    "Most foliage houseplants."
+   ]
+  ],
+  "notes": [
+   "For cacti and succulents, mix in extra grit.",
+   "Repot in spring when the roots fill the pot.",
+   "Store the bag sealed and dry."
+  ]
+ },
+ "precision-pruning-snips": {
+  "kind": "care",
+  "about": [
+   "Sharp snips for clean cuts when removing damaged leaves and stems. Clean cuts heal faster and reduce the chance of disease.",
+   "Small enough for detailed work around dense plants."
+  ],
+  "care": [
+   [
+    "Material",
+    "Stainless steel."
+   ],
+   [
+    "Use",
+    "Cut just above a node or at the base of a leaf stalk."
+   ],
+   [
+    "Care",
+    "Wipe the blades between plants."
+   ]
+  ],
+  "notes": [
+   "Dry the blades after use.",
+   "Wipe with alcohol between plants to avoid spreading disease.",
+   "Keep out of reach of children."
+  ]
+ },
+ "soil-moisture-meter": {
+  "kind": "care",
+  "about": [
+   "A simple probe that shows whether the soil is dry, moist or wet, so watering is never a guess. Handy for plants that dislike wet roots.",
+   "Take the reading near the roots for the most useful result."
+  ],
+  "care": [
+   [
+    "Probe",
+    "20 cm."
+   ],
+   [
+    "Use",
+    "Push into the soil, read the dial, then wipe clean."
+   ],
+   [
+    "Tip",
+    "Check in a few spots for a fair picture."
+   ]
+  ],
+  "notes": [
+   "Do not leave it in the soil permanently.",
+   "Clean the probe between plants.",
+   "Use as a guide alongside the plant's own signals."
+  ]
+ },
+ "rose-classic-bouquet": {
+  "kind": "bouquet",
+  "about": [
+   "Deep pink roses with white daisies, hand-tied in paper. A classic bouquet for birthdays, anniversaries and thank-yous.",
+   "Fresh flowers, prepared for the day they are delivered."
+  ],
+  "care": [
+   [
+    "Delivery",
+    "Fresh bouquets are delivered in Nagpur."
+   ],
+   [
+    "Vase",
+    "Trim stems 2 to 3 cm at an angle and use a clean vase."
+   ],
+   [
+    "Water",
+    "Fresh water every two days."
+   ]
+  ],
+  "notes": [
+   "Keep away from direct sun, heaters and ripening fruit.",
+   "Remove any leaves below the water line.",
+   "Roses open fully in a day or two."
+  ]
+ },
+ "blush-peony-bouquet": {
+  "kind": "bouquet",
+  "about": [
+   "Soft blush peonies with cream roses. A romantic, generous bouquet for the people who deserve it.",
+   "Fresh flowers, prepared for the day they are delivered."
+  ],
+  "care": [
+   [
+    "Delivery",
+    "Fresh bouquets are delivered in Nagpur."
+   ],
+   [
+    "Vase",
+    "Trim stems 2 to 3 cm at an angle and use a clean vase."
+   ],
+   [
+    "Water",
+    "Fresh water every two days."
+   ]
+  ],
+  "notes": [
+   "Peonies open slowly over a few days.",
+   "Keep away from direct sun and heaters.",
+   "Remove any leaves below the water line."
+  ]
+ },
+ "sunshine-bouquet": {
+  "kind": "bouquet",
+  "about": [
+   "Sunflowers, daisies and a touch of lavender to brighten a day. A cheerful bouquet for celebrations and get-wells.",
+   "Fresh flowers, prepared for the day they are delivered."
+  ],
+  "care": [
+   [
+    "Delivery",
+    "Fresh bouquets are delivered in Nagpur."
+   ],
+   [
+    "Vase",
+    "Trim stems 2 to 3 cm at an angle and use a clean vase."
+   ],
+   [
+    "Water",
+    "Fresh water every two days."
+   ]
+  ],
+  "notes": [
+   "Keep away from direct sun and heaters.",
+   "Sunflowers drink a lot: top up the water daily.",
+   "Remove any leaves below the water line."
+  ]
+ },
+ "garden-mix-bouquet": {
+  "kind": "bouquet",
+  "about": [
+   "Tulips, peonies, lavender and daisies in a relaxed garden style. A varied, informal bouquet that looks freshly picked.",
+   "Fresh flowers, prepared for the day they are delivered."
+  ],
+  "care": [
+   [
+    "Delivery",
+    "Fresh bouquets are delivered in Nagpur."
+   ],
+   [
+    "Vase",
+    "Trim stems 2 to 3 cm at an angle and use a clean vase."
+   ],
+   [
+    "Water",
+    "Fresh water every two days."
+   ]
+  ],
+  "notes": [
+   "Tulips keep growing in the vase, so arrange loosely.",
+   "Keep away from direct sun and heaters.",
+   "Remove any leaves below the water line."
+  ]
+ },
+ "lavender-dream-bouquet": {
+  "kind": "bouquet",
+  "about": [
+   "Calming lavender with cream roses. A soft bouquet with a gentle scent.",
+   "Fresh flowers, prepared for the day they are delivered."
+  ],
+  "care": [
+   [
+    "Delivery",
+    "Fresh bouquets are delivered in Nagpur."
+   ],
+   [
+    "Vase",
+    "Trim stems 2 to 3 cm at an angle and use a clean vase."
+   ],
+   [
+    "Water",
+    "Fresh water every two days."
+   ]
+  ],
+  "notes": [
+   "Lavender can be dried and kept after the roses fade.",
+   "Keep away from direct sun and heaters.",
+   "Remove any leaves below the water line."
+  ]
+ },
+ "white-elegance-bouquet": {
+  "kind": "bouquet",
+  "about": [
+   "Cream roses, white peonies and tulips. A graceful all-white bouquet for weddings, sympathy and quiet celebrations.",
+   "Fresh flowers, prepared for the day they are delivered."
+  ],
+  "care": [
+   [
+    "Delivery",
+    "Fresh bouquets are delivered in Nagpur."
+   ],
+   [
+    "Vase",
+    "Trim stems 2 to 3 cm at an angle and use a clean vase."
+   ],
+   [
+    "Water",
+    "Fresh water every two days."
+   ]
+  ],
+  "notes": [
+   "Keep away from direct sun and heaters.",
+   "Peonies open slowly over a few days.",
+   "Remove any leaves below the water line."
+  ]
+ }
+}

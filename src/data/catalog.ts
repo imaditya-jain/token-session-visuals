@@ -69,6 +69,17 @@ export async function getProduct(handle: string): Promise<Product | undefined> {
     : fallbackProducts.find((product) => product.slug === handle);
 }
 
+/** Sanitised HTML of the product's long description; empty when there is none (and always in the offline catalog). */
+export async function getProductDescription(handle: string): Promise<string> {
+  if (!(await isLive())) return "";
+  try {
+    return await shopify.getProductDescription(handle);
+  } catch (error) {
+    logger.warn({ err: error }, "Product description unavailable");
+    return "";
+  }
+}
+
 export async function getProducts(): Promise<Product[]> {
   return (await isLive()) ? shopify.getProducts() : fallbackProducts;
 }

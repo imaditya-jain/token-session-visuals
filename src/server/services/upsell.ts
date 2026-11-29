@@ -12,7 +12,11 @@ const SEED_LINES = 2;
  * Suggestions for the cart. Failure of the recommendation source never breaks the cart: the care-product
  * fallback still produces a useful row, and an empty answer simply hides the block.
  */
-export async function getUpsell(cartHandles: readonly string[]): Promise<UpsellItem[]> {
+export async function getUpsell(
+  cartHandles: readonly string[],
+  /** Products that must not be suggested although they are not "in the cart" (for example, a section already shown). */
+  exclude: readonly string[] = [],
+): Promise<UpsellItem[]> {
   if (cartHandles.length === 0) return [];
   const catalogue = await getProducts();
 
@@ -36,7 +40,7 @@ export async function getUpsell(cartHandles: readonly string[]): Promise<UpsellI
   const related = lists.filter((_, index) => index % 2 === 1).flat();
 
   return rankUpsell({
-    inCart: cartHandles,
+    inCart: [...cartHandles, ...exclude],
     recommended: [...complementary, ...related],
     catalogue,
   }).slice(0, MAX_UPSELL_ITEMS);

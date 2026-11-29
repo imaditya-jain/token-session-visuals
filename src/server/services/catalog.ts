@@ -1,9 +1,10 @@
 import "server-only";
 
-import type { z } from "zod";
+import { z } from "zod";
 
 import { PAGE_SIZE, resetPaging, type ProductPage, type ShopQuery } from "@/lib/shop";
 import type { Collection, Product } from "@/lib/types";
+import { sanitizePolicyHtml } from "@/server/content/sanitize";
 import { ShopifyError, storefrontQuery } from "@/server/shopify/client";
 import {
   buildCollectionFilters,
@@ -136,6 +137,30 @@ export async function getProduct(handle: string): Promise<Product | undefined> {
     tags.product(handle),
   ]);
   return product ? mapProduct(product) : undefined;
+}
+
+const productDescriptionResponse = z.object({
+  product: z.object({ descriptionHtml: z.string() }).nullable(),
+});
+
+const PRODUCT_DESCRIPTION_QUERY = /* GraphQL */ `
+  query ProductDescription($handle: String!) {
+    product(handle: $handle) {
+      descriptionHtml
+    }
+  }
+`;
+
+/**
+ * The long description of one product, cleaned with the strict allow-list. It is read on its own, only by the
+ * product page, so the listing pages (which carry the whole catalogue) do not grow by every product's text.
+ */
+export async function getProductDescription(handle: string): Promise<string> {
+  const { product } = await run(productDescriptionResponse, PRODUCT_DESCRIPTION_QUERY, { handle }, [
+    tags.catalog,
+    tags.product(handle),
+  ]);
+  return product ? sanitizePolicyHtml(product.descriptionHtml) : "";
 }
 
 export async function getProducts(): Promise<Product[]> {
