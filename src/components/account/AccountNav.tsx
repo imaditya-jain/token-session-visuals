@@ -1,9 +1,12 @@
 import Link from "next/link";
 
+import { COMMUNITY } from "@/lib/community-names";
+
 const tabs = [
   { href: "/account", label: "Details" },
   { href: "/account/orders", label: "Orders" },
   { href: "/account/wishlist", label: "Wishlist" },
+  { href: "/account/vault", label: COMMUNITY.saved },
 ] as const;
 
 /** Section tabs shared by the account pages. */

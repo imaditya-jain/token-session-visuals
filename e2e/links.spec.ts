@@ -193,7 +193,7 @@ test.describe("new pages", () => {
   });
 });
 
-test.describe("reels page", () => {
+test.describe("pulse page", () => {
   test("opens for a guest, shows the switched-off state and stays clean apart from the expected 503", async ({
     page,
   }) => {
@@ -204,9 +204,14 @@ test.describe("reels page", () => {
       if (message.type() === "error" && !message.text().includes("503"))
         errors.push(message.text());
     });
-    await page.goto("/reels");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Reels");
+    await page.goto("/pulse");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Pulse");
     await expect(page.getByRole("status")).toContainText("almost here");
     expect(errors).toEqual([]);
+  });
+
+  test("the old /reels address still arrives here", async ({ page }) => {
+    await page.goto("/reels");
+    await expect(page).toHaveURL(/\/pulse$/);
   });
 });
