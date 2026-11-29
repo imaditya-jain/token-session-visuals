@@ -2,7 +2,7 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 
-import { Types } from "mongoose";
+import { type QueryFilter, Types } from "mongoose";
 
 import { getProduct, getProducts } from "@/data/catalog";
 import {
@@ -12,7 +12,9 @@ import {
   type ReelCommentDto,
   type AuthorProfileDto,
   type ReelDto,
+  type ReelFormat,
   type ReelProductDto,
+  type StoryGroupDto,
   type ReelStatus,
   type ReelTopic,
 } from "@/lib/reels";
@@ -36,6 +38,8 @@ import {
   ReelProfile,
   ReelReport,
   type ReelRecord,
+  ReelSave,
+  StoryView,
 } from "@/server/db/models/reel";
 import { User } from "@/server/db/models/user";
 import { AppError, conflict, forbidden, notFound, unauthorized } from "@/server/http/errors";
@@ -65,6 +69,24 @@ const EXTENSIONS: Record<string, string> = {
 };
 
 const oid = (value: string) => new Types.ObjectId(value);
+/** Older documents have no `format`: a photo was a post and a video a reel. */
+export const formatOf = (reel: {
+  kind: "image" | "video";
+  format?: ReelFormat | undefined;
+}): ReelFormat => reel.format ?? (reel.kind === "video" ? "reel" : "post");
+
+/** Posts are permanent; stories and reels disappear 24 hours after they go live. */
+const expires = (reel: { kind: "image" | "video"; format?: ReelFormat | undefined }) =>
+  formatOf(reel) !== "post";
+
+/** Mongo condition for one format, including documents written before `format` existed. */
+const formatQuery = (format: ReelFormat | "feed"): QueryFilter<ReelRecord> => {
+  if (format === "feed") return { format: { $ne: "story" } };
+  if (format === "story") return { format: "story" };
+  const legacyKind = format === "post" ? "image" : "video";
+  return { $or: [{ format }, { format: { $exists: false }, kind: legacyKind }] };
+};
+
 const isObjectId = (value: string) => /^[a-f0-9]{24}$/.test(value);
 const parseId = (value: string): Types.ObjectId => {
   if (!isObjectId(value)) throw notFound("We couldn't find that reel.", "reel_not_found");
@@ -112,6 +134,7 @@ async function productMap(handles: string[]): Promise<Map<string, ReelProductDto
           price: product.price,
           image: product.image,
           inStock: product.inStock,
+          ...(product.variantId ? { variantId: product.variantId } : {}),
         },
       ]),
   );
@@ -119,7 +142,7 @@ async function productMap(handles: string[]): Promise<Map<string, ReelProductDto
 
 async function toDtos(reels: ReelRecord[], viewerId: string | null): Promise<ReelDto[]> {
   if (reels.length === 0) return [];
-  const [names, keys, follows, likes, products] = await Promise.all([
+  const [names, keys, follows, likes, saves, products] = await Promise.all([
     authorNames(reels.map((reel) => reel.userId)),
     ReelProfile.find({
       userId: { $in: [...new Set(reels.map((reel) => String(reel.userId)))].map(oid) },
@@ -139,15 +162,21 @@ async function toDtos(reels: ReelRecord[], viewerId: string | null): Promise<Ree
           .select("reelId")
           .lean()
       : Promise.resolve([]),
+    viewerId
+      ? ReelSave.find({ userId: oid(viewerId), reelId: { $in: reels.map((reel) => reel._id) } })
+          .select("reelId")
+          .lean()
+      : Promise.resolve([]),
     productMap(reels.flatMap((reel) => reel.productHandles)),
   ]);
+  const saved = new Set(saves.map((save) => String(save.reelId)));
   const liked = new Set(likes.map((like) => String(like.reelId)));
   const followOf = new Map(follows.map((row) => [String(row.followeeId), row.status]));
   const keyOf = new Map(keys.map((row) => [String(row.userId), row.publicId]));
   return reels.map((reel) => ({
     id: String(reel._id),
     kind: reel.kind,
-    format: reel.kind === "video" ? "reel" : "post",
+    format: formatOf(reel),
     authorKey: keyOf.get(String(reel.userId)) ?? "",
     followStatus:
       viewerId !== null && String(reel.userId) === viewerId
@@ -167,6 +196,7 @@ async function toDtos(reels: ReelRecord[], viewerId: string | null): Promise<Ree
     likes: reel.likeCount,
     comments: reel.commentCount,
     liked: liked.has(String(reel._id)),
+    saved: saved.has(String(reel._id)),
     // Products removed from the shop since posting simply disappear; prices and stock are always live.
     products: reel.productHandles.flatMap((handle) => {
       const product = products.get(handle);
@@ -208,6 +238,7 @@ export async function createReel(userId: string, input: CreateReelInput): Promis
   const reel = await Reel.create({
     userId: oid(userId),
     kind: input.kind,
+    format: input.format ?? (input.kind === "video" ? "reel" : "post"),
     storagePath,
     contentType: input.contentType,
     sizeBytes: input.sizeBytes,
@@ -262,7 +293,7 @@ export async function completeReel(userId: string, reelId: string): Promise<Reel
         status: "approved",
         sizeBytes: probe.size,
         approvedAt: new Date(),
-        ...(reel.kind === "video"
+        ...(expires(reel)
           ? { expiresAt: new Date(Date.now() + REEL_LIMITS.lifetimeHours * 60 * 60 * 1000) }
           : {}),
       },
@@ -274,10 +305,19 @@ export async function completeReel(userId: string, reelId: string): Promise<Reel
 
 export type ReelPage = { reels: ReelDto[]; nextCursor: string | null };
 
-/** Live = approved and, for a video reel, still inside its 24 hours. Photo posts never expire. */
+/** Live = approved and not past its time. Posts have no end; stories and reels end 24 hours after going live. */
 const liveFilter = (now: Date) => ({
   status: "approved" as const,
-  $or: [{ kind: "image" as const }, { expiresAt: { $gt: now } }],
+  $or: [{ expiresAt: { $exists: false } }, { expiresAt: { $gt: now } }],
+});
+
+/** Live and of one format (or the mixed feed: everything except stories). Both parts are `$and`ed so their `$or`s never collide. */
+const liveOfFormat = (now: Date, format: ReelFormat | "feed"): QueryFilter<ReelRecord> => ({
+  status: "approved" as const,
+  $and: [
+    { $or: [{ expiresAt: { $exists: false } }, { expiresAt: { $gt: now } }] },
+    formatQuery(format),
+  ],
 });
 
 const parseCursor = (
@@ -297,7 +337,12 @@ const parseCursor = (
  */
 export async function listFeed(
   viewerId: string | null,
-  options: { cursor?: string | undefined; topic?: ReelTopic | undefined },
+  options: {
+    cursor?: string | undefined;
+    topic?: ReelTopic | undefined;
+    /** Only posts or only reels. Without it the feed holds both (stories have their own tray). */
+    format?: "post" | "reel" | undefined;
+  },
 ): Promise<ReelPage> {
   assertReelsOn();
   await connectDb();
@@ -308,7 +353,7 @@ export async function listFeed(
   // Your own posts rank with the people you follow, so what you just shared is right there at the top.
   const followed = viewerId ? [...following, oid(viewerId)] : following;
   const base = {
-    ...liveFilter(new Date()),
+    ...liveOfFormat(new Date(), options.format ?? "feed"),
     ...(options.topic ? { topic: options.topic } : {}),
   };
   const start = parseCursor(options.cursor, followed.length > 0 ? "f" : "o");
@@ -361,7 +406,7 @@ export async function getAuthor(
   ]);
   const rows = allowed
     ? await Reel.find({
-        ...liveFilter(new Date()),
+        ...liveOfFormat(new Date(), "feed"),
         userId: target.userId,
         ...(cursor ? { _id: { $lt: oid(cursor) } } : {}),
       })
@@ -374,8 +419,8 @@ export async function getAuthor(
   // Photos stay until their author deletes them; reels count only while their 24 hours last.
   const [posts, reels] = allowed
     ? await Promise.all([
-        Reel.countDocuments({ ...liveFilter(new Date()), userId: target.userId, kind: "image" }),
-        Reel.countDocuments({ ...liveFilter(new Date()), userId: target.userId, kind: "video" }),
+        Reel.countDocuments({ ...liveOfFormat(new Date(), "post"), userId: target.userId }),
+        Reel.countDocuments({ ...liveOfFormat(new Date(), "reel"), userId: target.userId }),
       ])
     : [0, 0];
   return {
@@ -416,8 +461,7 @@ async function visibleReel(userId: string | null, reelId: string): Promise<ReelR
   const own =
     reel !== null && reel !== undefined && userId !== null && String(reel.userId) === userId;
   const live =
-    reel?.status === "approved" &&
-    (reel.kind === "image" || (reel.expiresAt?.getTime() ?? 0) > Date.now());
+    reel?.status === "approved" && (!reel.expiresAt || reel.expiresAt.getTime() > Date.now());
   const awaiting =
     own && (reel.status === "pending" || reel.status === "rejected" || reel.status === "uploading");
   if (!reel || (!live && !awaiting))
@@ -674,14 +718,13 @@ export async function moderateReel(
   await connectDb();
   const id = parseId(reelId);
   const existing = await Reel.findOne({ _id: id, status: { $ne: "uploading" } })
-    .select("expiresAt kind")
+    .select("expiresAt kind format")
     .lean();
   if (!existing) throw notFound("We couldn't find that reel.", "reel_not_found");
   // The clock starts when the reel first goes live and is never extended by a later re-approval.
-  const expiresAt =
-    existing.kind === "image"
-      ? undefined
-      : (existing.expiresAt ?? new Date(Date.now() + REEL_LIMITS.lifetimeHours * 60 * 60 * 1000));
+  const expiresAt = !expires(existing)
+    ? undefined
+    : (existing.expiresAt ?? new Date(Date.now() + REEL_LIMITS.lifetimeHours * 60 * 60 * 1000));
   const reel = await Reel.findOneAndUpdate(
     { _id: id, status: { $ne: "uploading" } },
     {
@@ -731,8 +774,149 @@ async function purgeReels(reels: { _id: Types.ObjectId; storagePath: string }[])
     ReelLike.deleteMany({ reelId: { $in: ids } }),
     ReelComment.deleteMany({ reelId: { $in: ids } }),
     ReelReport.deleteMany({ reelId: { $in: ids } }),
+    ReelSave.deleteMany({ reelId: { $in: ids } }),
+    StoryView.deleteMany({ reelId: { $in: ids } }),
   ]);
   await Reel.deleteMany({ _id: { $in: ids } });
+}
+
+/** Puts a post or reel in (or takes it out of) the person's saved collection. Idempotent. */
+export async function setSave(
+  userId: string,
+  reelId: string,
+  saved: boolean,
+): Promise<{ saved: boolean }> {
+  assertReelsOn();
+  const reel = await visibleReel(userId, reelId);
+  if (reel.status !== "approved") throw conflict("This reel isn't public yet.", "reel_not_public");
+  if (saved) {
+    await ReelSave.updateOne(
+      { reelId: reel._id, userId: oid(userId) },
+      { $setOnInsert: { createdAt: new Date() } },
+      { upsert: true },
+    );
+  } else {
+    await ReelSave.deleteOne({ reelId: reel._id, userId: oid(userId) });
+  }
+  return { saved };
+}
+
+export const SAVED_PAGE_SIZE = 20;
+
+/**
+ * The person's saved collection, newest save first. Anything that has since expired, been removed or belongs to an
+ * account that is now private to them is left out (and simply reappears if it becomes visible again).
+ */
+export async function listSaved(userId: string, cursor?: string): Promise<ReelPage> {
+  assertReelsOn();
+  await connectDb();
+  if (cursor !== undefined && !isObjectId(cursor))
+    throw new AppError(400, "bad_cursor", "Invalid page marker.");
+  const [hidden, rows] = await Promise.all([
+    hiddenAuthorIds(userId),
+    ReelSave.find({ userId: oid(userId), ...(cursor ? { _id: { $lt: oid(cursor) } } : {}) })
+      .sort({ _id: -1 })
+      .limit(SAVED_PAGE_SIZE * 3)
+      .lean(),
+  ]);
+  const reels = await Reel.find({
+    ...liveFilter(new Date()),
+    _id: { $in: rows.map((row) => row.reelId) },
+  }).lean();
+  const byId = new Map(reels.map((reel) => [String(reel._id), reel]));
+  const hiddenSet = new Set(hidden.map(String));
+  const visible: { save: (typeof rows)[number]; reel: ReelRecord }[] = [];
+  for (const save of rows) {
+    const reel = byId.get(String(save.reelId));
+    if (reel && (String(reel.userId) === userId || !hiddenSet.has(String(reel.userId))))
+      visible.push({ save, reel });
+  }
+  const page = visible.slice(0, SAVED_PAGE_SIZE);
+  const last = page.at(-1);
+  const more = visible.length > SAVED_PAGE_SIZE || rows.length === SAVED_PAGE_SIZE * 3;
+  return {
+    reels: await toDtos(
+      page.map((entry) => entry.reel),
+      userId,
+    ),
+    nextCursor: more && last ? String(last.save._id) : null,
+  };
+}
+
+const STORY_AUTHORS = 30;
+const STORIES_PER_AUTHOR = 12;
+
+/**
+ * Live stories grouped by author, ready for the tray: your own first, then people you follow, then everyone else,
+ * each group with unwatched stories ahead of fully watched ones. Inside a group the stories play oldest first.
+ * Private accounts you are not accepted by never appear.
+ */
+export async function listStories(viewerId: string | null): Promise<StoryGroupDto[]> {
+  assertReelsOn();
+  await connectDb();
+  const [hidden, following] = await Promise.all([
+    hiddenAuthorIds(viewerId),
+    followedAuthorIds(viewerId),
+  ]);
+  const rows = await Reel.find({
+    ...liveOfFormat(new Date(), "story"),
+    ...(hidden.length > 0 ? { userId: { $nin: hidden } } : {}),
+  })
+    .sort({ _id: -1 })
+    .limit(STORY_AUTHORS * STORIES_PER_AUTHOR)
+    .lean();
+  if (rows.length === 0) return [];
+  const [dtos, views] = await Promise.all([
+    toDtos(rows, viewerId),
+    viewerId
+      ? StoryView.find({ userId: oid(viewerId), reelId: { $in: rows.map((row) => row._id) } })
+          .select("reelId")
+          .lean()
+      : Promise.resolve([]),
+  ]);
+  const seen = new Set(views.map((view) => String(view.reelId)));
+  const groups = new Map<string, StoryGroupDto>();
+  for (const dto of dtos) {
+    const item = { ...dto, viewed: seen.has(dto.id) };
+    const group = groups.get(dto.authorKey);
+    if (group) {
+      if (group.items.length < STORIES_PER_AUTHOR) group.items.push(item);
+    } else {
+      groups.set(dto.authorKey, {
+        authorKey: dto.authorKey,
+        author: dto.author,
+        mine: dto.mine,
+        followStatus: dto.followStatus,
+        allViewed: true,
+        items: [item],
+      });
+    }
+  }
+  const followed = new Set(following.map(String));
+  const ownerOf = new Map(rows.map((row) => [String(row._id), String(row.userId)]));
+  const rank = (group: StoryGroupDto) => {
+    const owner = ownerOf.get(group.items[0]?.id ?? "") ?? "";
+    const tier = group.mine ? 0 : followed.has(owner) ? 1 : 2;
+    return tier * 2 + (group.allViewed ? 1 : 0);
+  };
+  const list = [...groups.values()].slice(0, STORY_AUTHORS);
+  for (const group of list) {
+    group.items.reverse();
+    group.allViewed = group.items.every((item) => item.viewed);
+  }
+  return list.sort((a, b) => rank(a) - rank(b));
+}
+
+/** Remembers that the person watched a story (idempotent), so the tray can show what is new. */
+export async function markStoryViewed(userId: string, reelId: string): Promise<void> {
+  assertReelsOn();
+  const reel = await visibleReel(userId, reelId);
+  if (reel.status !== "approved") return;
+  await StoryView.updateOne(
+    { reelId: reel._id, userId: oid(userId) },
+    { $setOnInsert: { createdAt: new Date() } },
+    { upsert: true },
+  );
 }
 
 const SWEEP_BATCH = 200;
@@ -780,6 +964,8 @@ export async function eraseUserReels(userId: string): Promise<void> {
     ReelLike.deleteMany({ $or: [{ userId: id }, { reelId: { $in: ownIds } }] }),
     ReelComment.deleteMany({ $or: [{ userId: id }, { reelId: { $in: ownIds } }] }),
     ReelReport.deleteMany({ $or: [{ userId: id }, { reelId: { $in: ownIds } }] }),
+    ReelSave.deleteMany({ $or: [{ userId: id }, { reelId: { $in: ownIds } }] }),
+    StoryView.deleteMany({ $or: [{ userId: id }, { reelId: { $in: ownIds } }] }),
     Reel.deleteMany({ userId: id }),
   ]);
   const bump = (rows: { reelId: Types.ObjectId }[], field: "likeCount" | "commentCount") => {

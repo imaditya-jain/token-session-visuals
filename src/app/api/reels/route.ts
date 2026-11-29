@@ -12,6 +12,8 @@ export const dynamic = "force-dynamic";
 const querySchema = z.object({
   cursor: z.string().max(40).optional(),
   topic: z.enum(REEL_TOPICS).optional(),
+  /** Only photo posts or only video reels. Stories have their own tray (`/api/reels/stories`). */
+  format: z.enum(["post", "reel"]).optional(),
 });
 
 /** Live reels, newest first. Public: anyone may watch; liking and commenting need an account. */
