@@ -5,7 +5,7 @@ import Image from "next/image";
 import { useRef, useState, useSyncExternalStore } from "react";
 
 import { formatPrice } from "@/lib/format";
-import type { FinderPlant } from "@/lib/plant-finder";
+import { adaptDeck, type Answers, type FinderPlant } from "@/lib/plant-finder";
 
 const THRESHOLD = 110; // px to drag before a release counts as a decision
 const FLICK = 0.55; // px per ms: a quick flick decides even over a short distance
@@ -25,12 +25,18 @@ type Verdict = "like" | "pass";
  * does the same thing. Reduced motion skips the flying-off animation but keeps all the controls.
  */
 export default function SwipeDeck({
-  deck,
+  deck: initialDeck,
+  pool,
+  answers,
   onDone,
 }: {
+  /** The first cards. The ones not yet shown are chosen again after every swipe, from `pool`, to follow the shopper's taste. */
   deck: FinderPlant[];
+  pool: FinderPlant[];
+  answers: Answers;
   onDone: (liked: string[], passed: string[]) => void;
 }) {
+  const [deck, setDeck] = useState<FinderPlant[]>(initialDeck);
   const [verdicts, setVerdicts] = useState<Verdict[]>([]);
   const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
   const [leaving, setLeaving] = useState<Verdict | null>(null);
@@ -44,9 +50,9 @@ export default function SwipeDeck({
   const current = deck[index];
   const total = deck.length;
 
-  const finish = (all: Verdict[]) => {
-    const liked = deck.filter((_, i) => all[i] === "like").map((p) => p.id);
-    const passed = deck.filter((_, i) => all[i] === "pass").map((p) => p.id);
+  const finish = (all: Verdict[], cards: FinderPlant[]) => {
+    const liked = cards.filter((_, i) => all[i] === "like").map((p) => p.id);
+    const passed = cards.filter((_, i) => all[i] === "pass").map((p) => p.id);
     onDone(liked, passed);
   };
 
@@ -57,9 +63,11 @@ export default function SwipeDeck({
     const commit = () => {
       const next = [...verdicts, verdict];
       setVerdicts(next);
+      const adapted = adaptDeck(pool, answers, deck, next, initialDeck.length);
+      setDeck(adapted);
       setLeaving(null);
       setDrag(null);
-      if (next.length === total) finish(next);
+      if (next.length === adapted.length) finish(next, adapted);
     };
     if (reduced) return commit();
     setLeaving(verdict);
@@ -68,7 +76,9 @@ export default function SwipeDeck({
 
   const undo = () => {
     if (leaving || verdicts.length === 0) return;
-    setVerdicts(verdicts.slice(0, -1));
+    const back = verdicts.slice(0, -1);
+    setVerdicts(back);
+    setDeck(adaptDeck(pool, answers, deck, back, initialDeck.length));
     setAnnouncement("Went back one plant.");
   };
 
