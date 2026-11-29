@@ -4,6 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
+import Loader from "@/components/ui/Loader";
 import OrderProgress from "@/components/account/OrderProgress";
 import StatusBadges from "@/components/account/StatusBadges";
 import { useApiResource } from "@/components/account/useApiResource";
@@ -33,13 +34,8 @@ export default function OrderDetailPanel({ id }: { id: string }) {
 
   if (!user || resource.status === "loading") {
     return (
-      <div
-        className={`${card} animate-pulse space-y-4`}
-        aria-busy="true"
-        aria-label="Loading order"
-      >
-        <div className="h-6 w-1/3 rounded bg-muted" />
-        <div className="h-24 rounded bg-muted" />
+      <div className={`${card} min-h-64`}>
+        <Loader size={120} label="Loading your order" showLabel className="py-8" />
       </div>
     );
   }
