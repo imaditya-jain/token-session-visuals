@@ -277,6 +277,8 @@ describe("posting", () => {
       expect((await create(apiRequest("/api/reels", "POST", { token, body: photo }))).status).toBe(
         201,
       );
+      // Only posts that really went up count; an unfinished upload never eats the quota.
+      await Reel.updateMany({ status: "uploading" }, { $set: { status: "approved" } });
     }
     const res = await create(apiRequest("/api/reels", "POST", { token, body: photo }));
     expect(res.status).toBe(429);

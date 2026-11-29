@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 
+import Loader from "@/components/ui/Loader";
 import FormAlert from "@/components/auth/FormAlert";
 import NotificationsPanel from "@/components/account/NotificationsPanel";
 import PrivacyPanel from "@/components/auth/PrivacyPanel";
@@ -173,14 +174,8 @@ export default function AccountPanel() {
   // The access token lives in memory only, so this page can't be personalized on the server.
   if (status !== "authenticated" || !user) {
     return (
-      <div
-        className={`${card} animate-pulse space-y-4`}
-        aria-busy="true"
-        aria-label="Loading your account"
-      >
-        <div className="h-5 w-1/3 rounded bg-muted" />
-        <div className="h-11 rounded bg-muted" />
-        <div className="h-11 rounded bg-muted" />
+      <div className={`${card} min-h-72`}>
+        <Loader size={140} label="Loading your account" showLabel className="py-10" />
       </div>
     );
   }

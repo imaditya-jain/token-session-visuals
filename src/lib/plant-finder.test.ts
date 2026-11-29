@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  adaptDeck,
+  affinity,
   buildDeck,
   isPlant,
   lightRange,
@@ -9,6 +11,7 @@ import {
   rankPlants,
   sizeBucket,
   sizeMax,
+  tasteProfile,
   type Answers,
   type FinderPlant,
 } from "./plant-finder";
@@ -181,5 +184,116 @@ describe("personality and saved answers", () => {
     });
     for (const bad of [null, "", "not json", "{}", '{"answers":{"light":"x"}}', "[]", "null"])
       expect(parseSaved(bad), String(bad)).toBeNull();
+  });
+});
+
+describe("the deck learns from the swipes", () => {
+  const succulents = Array.from({ length: 8 }, (_, i) =>
+    plant(`s${i}`, { category: "Succulents & Cacti", light: "Full sun", size: '4" — 6" across' }),
+  );
+  const leafy = Array.from({ length: 8 }, (_, i) =>
+    plant(`h${i}`, {
+      category: "House Plants",
+      light: "Thrives in low light",
+      size: '30" — 40" tall',
+    }),
+  );
+  const ferns = Array.from({ length: 4 }, (_, i) =>
+    plant(`f${i}`, { category: "Ferns", light: "Bright, indirect light", size: '10" — 14" tall' }),
+  );
+  const pool = [...succulents, ...leafy, ...ferns];
+  const answers: Answers = { light: "medium", size: "medium", budget: "any" };
+  const kinds = (deck: FinderPlant[]) => deck.map((p) => p.category);
+  const count = (deck: FinderPlant[], category: string) =>
+    deck.filter((p) => p.category === category).length;
+
+  it("learns the weights: a like raises a plant's kind, a pass lowers it", () => {
+    const taste = tasteProfile(
+      [
+        { plant: succulents[0]!, verdict: "like" },
+        { plant: leafy[0]!, verdict: "pass" },
+      ],
+      pool,
+    );
+    expect(affinity(succulents[1]!, taste, pool)).toBeGreaterThan(0);
+    expect(affinity(leafy[1]!, taste, pool)).toBeLessThan(0);
+    expect(affinity(ferns[0]!, taste, pool)).toBe(0);
+  });
+
+  it("newer swipes count more than older ones", () => {
+    const likeThenPass = tasteProfile(
+      [
+        { plant: succulents[0]!, verdict: "like" },
+        { plant: succulents[1]!, verdict: "pass" },
+      ],
+      pool,
+    );
+    expect(affinity(succulents[2]!, likeThenPass, pool)).toBeLessThan(0);
+    const passThenLike = tasteProfile(
+      [
+        { plant: succulents[0]!, verdict: "pass" },
+        { plant: succulents[1]!, verdict: "like" },
+      ],
+      pool,
+    );
+    expect(affinity(succulents[2]!, passThenLike, pool)).toBeGreaterThan(0);
+  });
+
+  it("keeps what is decided and what is on screen, and re-picks the rest", () => {
+    const first = buildDeck(pool, answers, 8);
+    const next = adaptDeck(pool, answers, first, ["like"], 8, 2);
+    expect(next.slice(0, 3).map((p) => p.id)).toEqual(first.slice(0, 3).map((p) => p.id));
+    expect(next).toHaveLength(8);
+    expect(new Set(next.map((p) => p.id)).size).toBe(8);
+  });
+
+  it("offers more of the kind that was liked", () => {
+    const first = buildDeck(pool, answers, 8);
+    const likedKind = first[0]!.category;
+    const liked = adaptDeck(pool, answers, first, ["like", "like"], 8, 2);
+    const baseline = adaptDeck(pool, answers, first, [], 8, 2);
+    const tailOf = (deck: FinderPlant[]) => deck.slice(4);
+    expect(count(tailOf(liked), likedKind)).toBeGreaterThanOrEqual(
+      count(tailOf(baseline), likedKind),
+    );
+  });
+
+  it("steers away from a kind that keeps being passed", () => {
+    // Show only the first cards, pass every succulent.
+    let deck = buildDeck(pool, answers, 8);
+    const verdicts: ("like" | "pass")[] = [];
+    for (let i = 0; i < 3; i++) {
+      verdicts.push(deck[i]!.category === "Succulents & Cacti" ? "pass" : "like");
+      deck = adaptDeck(pool, answers, deck, verdicts, 8, 2);
+    }
+    const tail = deck.slice(verdicts.length + 2);
+    expect(count(tail, "Succulents & Cacti")).toBeLessThanOrEqual(1);
+  });
+
+  it("still tries something different now and then", () => {
+    const first = buildDeck(pool, answers, 8);
+    // Like everything of one kind: the deck should still not become only that kind.
+    const likedKind = first[0]!.category;
+    let deck = first;
+    const verdicts: ("like" | "pass")[] = [];
+    for (let i = 0; i < 3; i++) {
+      verdicts.push("like");
+      deck = adaptDeck(pool, answers, deck, verdicts, 8, 2);
+    }
+    expect(new Set(kinds(deck)).size).toBeGreaterThan(1);
+    expect(count(deck, likedKind)).toBeLessThan(8);
+  });
+
+  it("never repeats a plant, and sold-out plants come last", () => {
+    const sold = pool.map((p) => (p.id === "h0" ? { ...p, inStock: false } : p));
+    const deck = adaptDeck(sold, answers, buildDeck(sold, answers, 8), ["like"], 8, 2);
+    expect(new Set(deck.map((p) => p.id)).size).toBe(deck.length);
+    expect(deck.slice(0, 7).some((p) => p.id === "h0")).toBe(false);
+  });
+
+  it("shrinks gracefully when the catalogue is small", () => {
+    const small = [succulents[0]!, leafy[0]!, ferns[0]!];
+    const deck = adaptDeck(small, answers, buildDeck(small, answers, 8), ["pass"], 8, 2);
+    expect(deck).toHaveLength(3);
   });
 });

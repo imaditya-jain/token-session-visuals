@@ -34,7 +34,8 @@ test.describe("header, footer and social links", () => {
     await page.getByLabel("Show the announcement bar").uncheck();
     await page.getByRole("button", { name: "Add a menu item" }).click();
     const items = page.getByRole("list", { name: "Menu items" }).locator("> li");
-    const last = items.nth(4);
+    // The "Add a menu item" button is the last row of the same list, so pick the newest row that has a Label field.
+    const last = items.filter({ has: page.getByLabel("Label", { exact: true }) }).last();
     await last.getByLabel("Label", { exact: true }).first().fill("Presents");
     await last.getByLabel("Link", { exact: true }).first().fill("/gift-cards");
     await last.getByRole("button", { name: "Add a dropdown link" }).click();

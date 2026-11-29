@@ -12,6 +12,7 @@ import StoryViewer from "@/components/pulse/StoryViewer";
 import { usePagedReels } from "@/components/pulse/usePagedReels";
 import { useReelRead } from "@/components/pulse/useReelRead";
 import { Button } from "@/components/ui/button";
+import Loader from "@/components/ui/Loader";
 import { ApiError } from "@/lib/api-client";
 import { COMMUNITY } from "@/lib/community-names";
 import {
@@ -74,11 +75,12 @@ function Frames({ onOpen }: { onOpen: (reel: ReelDto) => void }) {
           We couldn&apos;t load {COMMUNITY.post.many}. Please try again.
         </p>
       ) : state === "loading" ? (
-        <div aria-hidden className="mx-auto max-w-xl space-y-4">
-          {[0, 1].map((n) => (
-            <div key={n} className="aspect-[4/5] animate-pulse rounded-3xl bg-muted" />
-          ))}
-        </div>
+        <Loader
+          size={140}
+          label={`Loading ${COMMUNITY.post.many}`}
+          showLabel
+          className="min-h-80 py-10"
+        />
       ) : items.length === 0 ? (
         <p className="text-center text-muted-foreground">
           Nothing here yet. Be the first from the Fernwood app.
@@ -172,6 +174,16 @@ export default function PulseApp() {
     };
   }, [read, ready]);
 
+  // Like Instagram: when you close the viewer, the Drops you have now watched slide to the far end of the tray.
+  // (Not while it is open: the viewer steps through the tray by position.)
+  const closeStory = useCallback(() => {
+    setStory(null);
+    setGroups((current) => {
+      const rank = (group: StoryGroupDto) => (group.mine ? 0 : group.allViewed ? 2 : 1);
+      return [...current].sort((a, b) => rank(a) - rank(b));
+    });
+  }, []);
+
   const markViewed = useCallback((reelId: string) => {
     setGroups((current) =>
       current.map((group) => {
@@ -228,12 +240,7 @@ export default function PulseApp() {
       {tab === "vault" ? <PulseVault /> : null}
 
       {story !== null ? (
-        <StoryViewer
-          groups={groups}
-          start={story}
-          onClose={() => setStory(null)}
-          onViewed={markViewed}
-        />
+        <StoryViewer groups={groups} start={story} onClose={closeStory} onViewed={markViewed} />
       ) : null}
       {open ? <ReelDialog reel={open} onClose={() => setOpen(null)} /> : null}
     </div>

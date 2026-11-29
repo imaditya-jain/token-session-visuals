@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 
+import Loader from "@/components/ui/Loader";
 import ReelDialog from "@/components/pulse/ReelDialog";
 import { usePagedReels } from "@/components/pulse/usePagedReels";
 import { useReelRead } from "@/components/pulse/useReelRead";
@@ -22,7 +23,7 @@ export default function PulseVault() {
   const [open, setOpen] = useState<ReelDto | null>(null);
 
   if (!ready || status === "unknown")
-    return <div aria-busy="true" className="h-48 animate-pulse rounded-2xl bg-muted" />;
+    return <Loader size={120} label="Loading" className="min-h-48 py-6" />;
   if (status !== "authenticated") {
     return (
       <div className="rounded-3xl bg-sage-light/50 p-8 text-center">
@@ -53,11 +54,12 @@ export default function PulseVault() {
     );
   if (state === "loading")
     return (
-      <div aria-hidden className="grid grid-cols-2 gap-3 md:grid-cols-3">
-        {Array.from({ length: 6 }, (_, index) => (
-          <div key={index} className="aspect-[3/4] animate-pulse rounded-2xl bg-muted" />
-        ))}
-      </div>
+      <Loader
+        size={120}
+        label={`Loading your ${COMMUNITY.saved}`}
+        showLabel
+        className="min-h-48 py-6"
+      />
     );
   if (items.length === 0)
     return (

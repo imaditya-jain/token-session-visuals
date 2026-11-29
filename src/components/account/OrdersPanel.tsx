@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
+import Loader from "@/components/ui/Loader";
 import { useApiResource } from "@/components/account/useApiResource";
 import StatusBadges from "@/components/account/StatusBadges";
 import { useRequireAuth } from "@/components/account/useRequireAuth";
@@ -20,13 +21,8 @@ const disabled = `${control} cursor-not-allowed border-border text-muted-foregro
 
 function Skeleton() {
   return (
-    <div className="space-y-4" aria-busy="true" aria-label="Loading your orders">
-      {[0, 1, 2].map((key) => (
-        <div key={key} className={`${card} animate-pulse space-y-3`}>
-          <div className="h-5 w-1/3 rounded bg-muted" />
-          <div className="h-4 w-1/2 rounded bg-muted" />
-        </div>
-      ))}
+    <div className={`${card} min-h-64`}>
+      <Loader size={120} label="Loading your orders" showLabel className="py-8" />
     </div>
   );
 }

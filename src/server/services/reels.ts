@@ -39,6 +39,7 @@ import {
   ReelReport,
   type ReelRecord,
   ReelSave,
+  ReelSeen,
   StoryView,
 } from "@/server/db/models/reel";
 import { User } from "@/server/db/models/user";
@@ -59,6 +60,8 @@ export const FEED_PAGE_SIZE = 10;
 const AUTO_HOLD_REPORTS = 3;
 /** An upload that was never completed is abandoned after this long. */
 const ABANDONED_AFTER_MS = 60 * 60 * 1000;
+/** Uploads a person may have reserved but not finished at the same time. */
+const MAX_UNFINISHED_UPLOADS = 5;
 
 const EXTENSIONS: Record<string, string> = {
   "image/jpeg": "jpg",
@@ -222,7 +225,23 @@ export async function createReel(userId: string, input: CreateReelInput): Promis
   }
 
   const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
-  const recent = await Reel.countDocuments({ userId: oid(userId), createdAt: { $gte: since } });
+  // Only posts that really went up count towards the daily limit: an upload that failed and is being retried must
+  // not eat the quota. A separate cap on unfinished uploads stops anyone reserving storage without sending a file.
+  const [recent, unfinished] = await Promise.all([
+    Reel.countDocuments({
+      userId: oid(userId),
+      createdAt: { $gte: since },
+      status: { $ne: "uploading" },
+    }),
+    Reel.countDocuments({ userId: oid(userId), status: "uploading" }),
+  ]);
+  if (unfinished >= MAX_UNFINISHED_UPLOADS) {
+    throw new AppError(
+      429,
+      "reel_upload_pending",
+      "A few earlier uploads are still unfinished. Please wait a minute and try again.",
+    );
+  }
   if (recent >= REEL_LIMITS.perUserDaily) {
     throw new AppError(
       429,
@@ -320,20 +339,37 @@ const liveOfFormat = (now: Date, format: ReelFormat | "feed"): QueryFilter<ReelR
   ],
 });
 
+type FeedPhase = "f" | "o" | "s";
+
 const parseCursor = (
   cursor: string | undefined,
-  fallback: "f" | "o",
-): { phase: "f" | "o"; id?: Types.ObjectId } => {
+  fallback: FeedPhase,
+): { phase: FeedPhase; id?: Types.ObjectId } => {
   if (!cursor) return { phase: fallback };
-  const match = /^([fo]):([a-f0-9]{24})$/.exec(cursor);
+  const match = /^([fos]):([a-f0-9]{24})$/.exec(cursor);
   if (!match) throw new AppError(400, "bad_cursor", "Invalid page marker.");
-  return { phase: match[1] as "f" | "o", id: oid(match[2] as string) };
+  return { phase: match[1] as FeedPhase, id: oid(match[2] as string) };
 };
 
+/** How many of a person's most recently watched items the feed remembers (it is a filter list, so it is bounded). */
+const SEEN_MEMORY = 2000;
+
+async function seenIds(viewerId: string | null): Promise<Types.ObjectId[]> {
+  if (!viewerId) return [];
+  const rows = await ReelSeen.find({ userId: oid(viewerId) })
+    .sort({ createdAt: -1 })
+    .limit(SEEN_MEMORY)
+    .select("reelId")
+    .lean();
+  return rows.map((row) => row.reelId);
+}
+
 /**
- * The home feed, ranked like Instagram's: reels and posts from people you follow come first (newest first), then
- * everyone else's. Private accounts you are not accepted by never appear. The cursor remembers which of the two
- * groups it is in, so paging never repeats or skips an item.
+ * The home feed, ranked the way Instagram's is: what the person has not watched yet comes first (people you follow,
+ * then everyone else, newest first) and what they already watched comes last. Flicks are never served twice: a
+ * watched Flick is gone from the feed for good, so there is always something new, and when nothing new is left the
+ * feed simply ends. Frames, which live on, return after the new ones. Private accounts you are not accepted by never
+ * appear. The cursor remembers which group it is in, so paging never repeats or skips an item.
  */
 export async function listFeed(
   viewerId: string | null,
@@ -346,9 +382,10 @@ export async function listFeed(
 ): Promise<ReelPage> {
   assertReelsOn();
   await connectDb();
-  const [hidden, following] = await Promise.all([
+  const [hidden, following, seen] = await Promise.all([
     hiddenAuthorIds(viewerId),
     followedAuthorIds(viewerId),
+    seenIds(viewerId),
   ]);
   // Your own posts rank with the people you follow, so what you just shared is right there at the top.
   const followed = viewerId ? [...following, oid(viewerId)] : following;
@@ -356,33 +393,50 @@ export async function listFeed(
     ...liveOfFormat(new Date(), options.format ?? "feed"),
     ...(options.topic ? { topic: options.topic } : {}),
   };
-  const start = parseCursor(options.cursor, followed.length > 0 ? "f" : "o");
+  // Watched Flicks are dropped entirely; the other feeds keep watched items as a last group.
+  const showSeen = options.format !== "reel" && seen.length > 0;
+  const phases: FeedPhase[] = [
+    ...(followed.length > 0 ? (["f"] as const) : []),
+    "o",
+    ...(showSeen ? (["s"] as const) : []),
+  ];
+  const start = parseCursor(options.cursor, phases[0] ?? "o");
 
-  const collected: ReelRecord[] = [];
-  let phase = start.phase;
-  let after = start.id;
-  while (collected.length < FEED_PAGE_SIZE + 1) {
-    const authors = phase === "f" ? { $in: followed } : { $nin: [...hidden, ...followed] };
-    const rows = await Reel.find({
+  const queryFor = (phase: FeedPhase, after: Types.ObjectId | undefined) => {
+    const idFilter = {
+      ...(phase === "s" ? { $in: seen } : seen.length > 0 ? { $nin: seen } : {}),
+      ...(after ? { $lt: after } : {}),
+    };
+    return {
       ...base,
-      userId: authors,
-      ...(after ? { _id: { $lt: after } } : {}),
-    })
+      ...(phase === "f"
+        ? { userId: { $in: followed } }
+        : phase === "o"
+          ? { userId: { $nin: [...hidden, ...followed] } }
+          : { userId: { $nin: hidden } }),
+      ...(Object.keys(idFilter).length > 0 ? { _id: idFilter } : {}),
+    };
+  };
+
+  const collected: (ReelRecord & { __phase?: FeedPhase })[] = [];
+  let index = Math.max(0, phases.indexOf(start.phase));
+  let after = start.id;
+  while (collected.length < FEED_PAGE_SIZE + 1 && index < phases.length) {
+    const phase = phases[index] as FeedPhase;
+    const rows = await Reel.find(queryFor(phase, after))
       .sort({ _id: -1 })
       .limit(FEED_PAGE_SIZE + 1 - collected.length)
       .lean();
     collected.push(...(rows.map((row) => ({ ...row, __phase: phase })) as ReelRecord[]));
-    if (rows.length > 0 && collected.length >= FEED_PAGE_SIZE + 1) break;
-    if (phase === "o") break;
-    phase = "o";
+    index += 1;
     after = undefined;
   }
   const page = collected.slice(0, FEED_PAGE_SIZE);
   const more = collected.length > FEED_PAGE_SIZE;
-  const last = page.at(-1) as (ReelRecord & { __phase?: "f" | "o" }) | undefined;
+  const last = page.at(-1);
   return {
     reels: await toDtos(page, viewerId),
-    nextCursor: more && last ? `${last.__phase ?? phase}:${String(last._id)}` : null,
+    nextCursor: more && last ? `${last.__phase ?? "o"}:${String(last._id)}` : null,
   };
 }
 
@@ -776,6 +830,7 @@ async function purgeReels(reels: { _id: Types.ObjectId; storagePath: string }[])
     ReelReport.deleteMany({ reelId: { $in: ids } }),
     ReelSave.deleteMany({ reelId: { $in: ids } }),
     StoryView.deleteMany({ reelId: { $in: ids } }),
+    ReelSeen.deleteMany({ reelId: { $in: ids } }),
   ]);
   await Reel.deleteMany({ _id: { $in: ids } });
 }
@@ -847,8 +902,8 @@ const STORY_AUTHORS = 30;
 const STORIES_PER_AUTHOR = 12;
 
 /**
- * Live stories grouped by author, ready for the tray: your own first, then people you follow, then everyone else,
- * each group with unwatched stories ahead of fully watched ones. Inside a group the stories play oldest first.
+ * Live stories grouped by author, ready for the tray: your own first, then every group with something unwatched
+ * (people you follow ahead of the rest), then the fully watched ones. Inside a group the stories play oldest first.
  * Private accounts you are not accepted by never appear.
  */
 export async function listStories(viewerId: string | null): Promise<StoryGroupDto[]> {
@@ -894,10 +949,13 @@ export async function listStories(viewerId: string | null): Promise<StoryGroupDt
   }
   const followed = new Set(following.map(String));
   const ownerOf = new Map(rows.map((row) => [String(row._id), String(row.userId)]));
+  // Like Instagram's tray: yours first, then everything you have not watched (people you follow ahead of the rest),
+  // and fully watched Drops move to the far end. Inside a tier the group with the newest Drop comes first.
   const rank = (group: StoryGroupDto) => {
+    if (group.mine) return 0;
     const owner = ownerOf.get(group.items[0]?.id ?? "") ?? "";
-    const tier = group.mine ? 0 : followed.has(owner) ? 1 : 2;
-    return tier * 2 + (group.allViewed ? 1 : 0);
+    const tier = followed.has(owner) ? 1 : 2;
+    return group.allViewed ? tier + 2 : tier;
   };
   const list = [...groups.values()].slice(0, STORY_AUTHORS);
   for (const group of list) {
@@ -907,12 +965,16 @@ export async function listStories(viewerId: string | null): Promise<StoryGroupDt
   return list.sort((a, b) => rank(a) - rank(b));
 }
 
-/** Remembers that the person watched a story (idempotent), so the tray can show what is new. */
+/**
+ * Remembers that the person watched something (idempotent): a Drop is kept for the tray, a Frame or Flick for the
+ * feed, so what they have seen is not served ahead of new content.
+ */
 export async function markStoryViewed(userId: string, reelId: string): Promise<void> {
   assertReelsOn();
   const reel = await visibleReel(userId, reelId);
   if (reel.status !== "approved") return;
-  await StoryView.updateOne(
+  const model = formatOf(reel) === "story" ? StoryView : ReelSeen;
+  await model.updateOne(
     { reelId: reel._id, userId: oid(userId) },
     { $setOnInsert: { createdAt: new Date() } },
     { upsert: true },
@@ -966,6 +1028,7 @@ export async function eraseUserReels(userId: string): Promise<void> {
     ReelReport.deleteMany({ $or: [{ userId: id }, { reelId: { $in: ownIds } }] }),
     ReelSave.deleteMany({ $or: [{ userId: id }, { reelId: { $in: ownIds } }] }),
     StoryView.deleteMany({ $or: [{ userId: id }, { reelId: { $in: ownIds } }] }),
+    ReelSeen.deleteMany({ $or: [{ userId: id }, { reelId: { $in: ownIds } }] }),
     Reel.deleteMany({ userId: id }),
   ]);
   const bump = (rows: { reelId: Types.ObjectId }[], field: "likeCount" | "commentCount") => {

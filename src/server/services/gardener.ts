@@ -1,13 +1,10 @@
 import "server-only";
 
-import type { GardenerService } from "@/lib/gardener";
+import { GARDENER_HANDLE, type GardenerService } from "@/lib/gardener";
 import { logger } from "@/server/logger";
 import { GARDENER_PRODUCT_QUERY } from "@/server/shopify/gardener-queries";
 import { gardenerProductResponse } from "@/server/shopify/gardener-schemas";
 import { storefrontQuery } from "@/server/shopify/client";
-
-/** Handle of the Shopify product that represents the service (see scripts/seed-services.ts). */
-export const GARDENER_HANDLE = "garden-care-visit";
 
 /**
  * Reads the service product and its Seal subscription plans. Returns null when it cannot be booked (not published,
