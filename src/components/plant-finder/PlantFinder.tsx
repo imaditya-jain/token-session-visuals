@@ -396,7 +396,7 @@ export default function PlantFinder({ plants, copy }: { plants: Product[]; copy:
             <StepHeading hint="Like the ones that catch your eye and pass on the rest. We'll learn what you like.">
               Which of these would you take home?
             </StepHeading>
-            <SwipeDeck deck={deck} onDone={finishSwipe} />
+            <SwipeDeck deck={deck} pool={eligible} answers={answers} onDone={finishSwipe} />
           </div>
         ) : null}
 
