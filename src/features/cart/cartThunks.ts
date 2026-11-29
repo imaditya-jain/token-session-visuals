@@ -5,6 +5,7 @@ import { ApiError, apiFetch, publicJson } from "@/lib/api-client";
 import type { Cart } from "@/lib/cart";
 import type { Booking } from "@/lib/gardener-schemas";
 import type { GiftOptions } from "@/lib/gift-schemas";
+import type { UpsellItem } from "@/lib/upsell";
 
 import {
   cartFailed,
@@ -13,6 +14,7 @@ import {
   cartStarted,
   guestIdentified,
   setCartOpen,
+  upsellReceived,
 } from "./cartSlice";
 
 type CartResponse = { cart: Cart | null; linkedUserId?: string };
@@ -107,3 +109,13 @@ export const linkCartIdentity = cartThunk("cart/link", async (userId: string) =>
 export const unlinkCartIdentity = cartThunk<void>("cart/unlink", async () =>
   publicJson<CartResponse>("/api/cart/identity", "DELETE"),
 );
+
+/** Loads "Complete the set" suggestions. Optional extra: a failure just hides the block, never the cart. */
+export const loadUpsell = createAsyncThunk("cart/upsell", async (_: void, { dispatch }) => {
+  try {
+    const { items } = await publicJson<{ items: UpsellItem[] }>("/api/cart/upsell", "GET");
+    dispatch(upsellReceived(items));
+  } catch {
+    dispatch(upsellReceived([]));
+  }
+});
