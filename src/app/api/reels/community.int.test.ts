@@ -12,6 +12,7 @@ import {
   ReelProfile,
   ReelReport,
   ReelSave,
+  ReelSeen,
   StoryView,
 } from "@/server/db/models/reel";
 import { User } from "@/server/db/models/user";
@@ -101,6 +102,7 @@ beforeEach(async () => {
       ReelProfile,
       Follow,
       ReelSave,
+      ReelSeen,
       StoryView,
     ].map((m) => (m as unknown as { deleteMany: (f: object) => Promise<unknown> }).deleteMany({})),
   );
@@ -347,5 +349,87 @@ describe("account deletion", () => {
     await save(apiRequest(`/api/reels/${id}/save`, "POST", { token: ada }));
     await eraseUserReels(String(adaUser!._id));
     expect(await ReelSave.countDocuments()).toBe(0);
+  });
+});
+
+describe("watch history", () => {
+  const watch = (token: string, id: string) =>
+    view(apiRequest(`/api/reels/${id}/view`, "POST", { token }));
+  const feedIds = async (token: string, query = "") =>
+    (await json(await get(feed, `/api/reels${query}`, token))).data.reels.map(
+      (r: { id: string }) => r.id,
+    );
+
+  it("never serves a watched Flick again, only new ones", async () => {
+    const author = await member();
+    const viewer = await member();
+    const f1 = await publish(author, VIDEO);
+    const f2 = await publish(author, VIDEO);
+    expect(await feedIds(viewer, "?format=reel")).toEqual([f2, f1]);
+    expect((await watch(viewer, f2)).status).toBe(204);
+    expect(await feedIds(viewer, "?format=reel")).toEqual([f1]);
+    await watch(viewer, f1);
+    expect(await feedIds(viewer, "?format=reel")).toEqual([]);
+    // Another person still gets both, and a new Flick arrives at the top for the first viewer.
+    expect(await feedIds(author, "?format=reel")).toHaveLength(2);
+    const f3 = await publish(author, VIDEO);
+    expect(await feedIds(viewer, "?format=reel")).toEqual([f3]);
+  });
+
+  it("moves watched Frames behind the new ones without losing them, across pages", async () => {
+    const author = await member();
+    const other = await member();
+    const viewer = await member();
+    const ids: string[] = [];
+    for (let i = 0; i < 6; i += 1) {
+      ids.push(await publish(author, PHOTO));
+      ids.push(await publish(other, PHOTO));
+    }
+    const newestFirst = [...ids].reverse();
+    await watch(viewer, newestFirst[0] as string);
+    await watch(viewer, newestFirst[1] as string);
+
+    const first = (await json(await get(feed, "/api/reels?format=post", viewer))).data;
+    expect(first.reels.map((r: { id: string }) => r.id)).toEqual(newestFirst.slice(2, 12));
+    expect(first.nextCursor).not.toBeNull();
+    const second = (
+      await json(await get(feed, `/api/reels?format=post&cursor=${first.nextCursor}`, viewer))
+    ).data;
+    expect(second.reels.map((r: { id: string }) => r.id)).toEqual(newestFirst.slice(0, 2));
+    expect(second.nextCursor).toBeNull();
+  });
+
+  it("puts watched Drops at the far end of the tray, your own first", async () => {
+    const me = await member();
+    const ada = await member();
+    const cy = await member();
+    const mine = await publish(me, { ...PHOTO, format: "story" });
+    const adas = await publish(ada, { ...PHOTO, format: "story" });
+    const cys = await publish(cy, { ...PHOTO, format: "story" });
+    const order = async () =>
+      (await json(await get(stories, "/api/reels/stories", me))).data.groups.map(
+        (g: { items: { id: string }[] }) => g.items[0]?.id,
+      );
+    expect(await order()).toEqual([mine, cys, adas]);
+    await watch(me, cys);
+    expect(await order()).toEqual([mine, adas, cys]);
+    expect(await ReelSeen.countDocuments()).toBe(0);
+  });
+
+  it("does not let failed uploads eat the daily quota, but caps unfinished ones", async () => {
+    const token = await member();
+    for (let i = 0; i < 5; i += 1) {
+      expect((await create(apiRequest("/api/reels", "POST", { token, body: PHOTO }))).status).toBe(
+        201,
+      );
+    }
+    const blocked = await create(apiRequest("/api/reels", "POST", { token, body: PHOTO }));
+    expect(blocked.status).toBe(429);
+    expect((await json(blocked)).error.code).toBe("reel_upload_pending");
+    await Reel.deleteMany({});
+    // Posts that really went live still count towards the daily limit elsewhere; unfinished ones never did.
+    expect((await create(apiRequest("/api/reels", "POST", { token, body: PHOTO }))).status).toBe(
+      201,
+    );
   });
 });

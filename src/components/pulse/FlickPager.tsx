@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import SaveButton from "@/components/pulse/SaveButton";
 import ShopThis from "@/components/pulse/ShopThis";
 import { useReelActions } from "@/components/pulse/useReelActions";
+import { useWatched } from "@/components/pulse/useWatched";
 import { COMMUNITY } from "@/lib/community-names";
 import type { ReelDto } from "@/lib/reels";
 
@@ -33,6 +34,7 @@ function Flick({
   const video = useRef<HTMLVideoElement>(null);
   const [shop, setShop] = useState(false);
   const [left] = useState(() => hoursLeft(reel.expiresAt));
+  useWatched(section, reel.id);
 
   // Plays only while mostly on screen, so a fast scroll never plays several videos at once.
   useEffect(() => {
