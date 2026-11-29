@@ -116,6 +116,83 @@ export async function Collections() {
   );
 }
 
+/**
+ * The two services that bring repeat customers, right after the best sellers: gardener visits (recurring) and
+ * wholesale (trade). One section, two cards; all text and links are editable under Page content > Home.
+ */
+export async function ServicesTeaser() {
+  const c = await getPageContent("home");
+  const eyebrow = c.text("services", "eyebrow");
+  const cards = [
+    {
+      key: "gardener",
+      eyebrow: c.text("services", "gardenerEyebrow"),
+      title: c.text("services", "gardenerTitle"),
+      text: c.text("services", "gardenerText"),
+      cta: c.link("services", "gardenerCta"),
+      dark: false,
+    },
+    {
+      key: "wholesale",
+      eyebrow: c.text("services", "wholesaleEyebrow"),
+      title: c.text("services", "wholesaleTitle"),
+      text: c.text("services", "wholesaleText"),
+      cta: c.link("services", "wholesaleCta"),
+      dark: true,
+    },
+  ];
+  return (
+    <section id="services" className="bg-background py-16 sm:py-20">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="mb-8 max-w-2xl">
+          {eyebrow && (
+            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.25em] text-clay">
+              {eyebrow}
+            </p>
+          )}
+          <h2 className="font-display text-3xl font-medium text-forest sm:text-4xl">
+            {c.text("services", "title")}
+          </h2>
+        </div>
+        <ul className="grid gap-5 md:grid-cols-2">
+          {cards.map((card) => (
+            <li
+              key={card.key}
+              className={`flex flex-col items-start rounded-3xl p-7 sm:p-9 ${
+                card.dark
+                  ? "bg-forest-deep text-cream"
+                  : "bg-sage-light/60 text-forest ring-1 ring-border/60"
+              }`}
+            >
+              {card.eyebrow && (
+                <p
+                  className={`text-xs font-semibold uppercase tracking-[0.22em] ${card.dark ? "text-sage" : "text-clay"}`}
+                >
+                  {card.eyebrow}
+                </p>
+              )}
+              <h3 className="mt-2 font-display text-2xl font-medium sm:text-3xl">{card.title}</h3>
+              <p
+                className={`mt-3 max-w-md leading-relaxed ${card.dark ? "text-cream/80" : "text-foreground/80"}`}
+              >
+                {card.text}
+              </p>
+              <Link
+                href={card.cta.href}
+                className={`mt-6 inline-flex h-12 items-center gap-2 rounded-full px-7 text-sm font-semibold transition-transform hover:-translate-y-0.5 ${
+                  card.dark ? "bg-cream text-forest-deep" : "bg-forest text-cream"
+                }`}
+              >
+                {card.cta.label} <ArrowRight className="size-4" aria-hidden />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
 /** Gifts and fresh bouquets: two picture cards on a forest band, leading to /gifts. All text and pictures are editable. */
 export async function GiftsTeaser() {
   const c = await getPageContent("home");

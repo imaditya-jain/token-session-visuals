@@ -2,13 +2,22 @@ import "server-only";
 
 import { Schema, type Types } from "mongoose";
 
-import { REEL_STATUSES, REEL_TOPICS, type ReelStatus, type ReelTopic } from "@/lib/reels";
+import {
+  REEL_FORMATS,
+  REEL_STATUSES,
+  REEL_TOPICS,
+  type ReelFormat,
+  type ReelStatus,
+  type ReelTopic,
+} from "@/lib/reels";
 import { defineModel } from "@/server/db/define-model";
 
 export type ReelRecord = {
   _id: Types.ObjectId;
   userId: Types.ObjectId;
   kind: "image" | "video";
+  /** Absent on older documents: a photo then counts as a post and a video as a reel. */
+  format?: ReelFormat;
   /** Object path inside the bucket. The public address is derived from it, never stored. */
   storagePath: string;
   contentType: string;
@@ -33,6 +42,7 @@ export type ReelRecord = {
 const reelSchema = new Schema<ReelRecord>({
   userId: { type: Schema.Types.ObjectId, required: true, index: true },
   kind: { type: String, enum: ["image", "video"], required: true },
+  format: { type: String, enum: REEL_FORMATS },
   storagePath: { type: String, required: true, unique: true },
   contentType: { type: String, required: true },
   sizeBytes: { type: Number, required: true },
@@ -77,6 +87,37 @@ commentSchema.index({ reelId: 1, createdAt: -1 });
 commentSchema.index({ userId: 1 });
 
 export const ReelComment = defineModel<ReelCommentRecord>("ReelComment", commentSchema);
+
+export type ReelSaveRecord = { reelId: Types.ObjectId; userId: Types.ObjectId; createdAt: Date };
+
+/** A reel or post a person put in their saved collection to come back to (and buy from) later. */
+const saveSchema = new Schema<ReelSaveRecord>({
+  reelId: { type: Schema.Types.ObjectId, required: true },
+  userId: { type: Schema.Types.ObjectId, required: true },
+  createdAt: { type: Date, required: true, default: () => new Date() },
+});
+saveSchema.index({ reelId: 1, userId: 1 }, { unique: true });
+saveSchema.index({ userId: 1, _id: -1 });
+
+export const ReelSave = defineModel<ReelSaveRecord>("ReelSave", saveSchema);
+
+export type StoryViewRecord = { reelId: Types.ObjectId; userId: Types.ObjectId; createdAt: Date };
+
+/** Which stories a person has already watched, so the tray can show what is new. Forgotten after two days. */
+const viewSchema = new Schema<StoryViewRecord>({
+  reelId: { type: Schema.Types.ObjectId, required: true },
+  userId: { type: Schema.Types.ObjectId, required: true },
+  createdAt: {
+    type: Date,
+    required: true,
+    default: () => new Date(),
+    index: { expireAfterSeconds: 2 * 24 * 3600 },
+  },
+});
+viewSchema.index({ reelId: 1, userId: 1 }, { unique: true });
+viewSchema.index({ userId: 1 });
+
+export const StoryView = defineModel<StoryViewRecord>("StoryView", viewSchema);
 
 export type ReelLikeRecord = { reelId: Types.ObjectId; userId: Types.ObjectId; createdAt: Date };
 

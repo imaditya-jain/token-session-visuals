@@ -161,7 +161,10 @@ function DesktopDropdown({ item }: { item: NavItem }) {
 export default function HeaderView({ announcement, nav: navLinks, helpEmail }: HeaderContent) {
   const dispatch = useAppDispatch();
   const searchOpen = useAppSelector((state) => state.ui.searchOpen);
-  const signedIn = useAppSelector((state) => state.auth.status === "authenticated");
+  const authStatus = useAppSelector((state) => state.auth.status);
+  // Until the session is restored (a moment after load) the account link goes to /account, which sends a visitor
+  // who is not signed in on to /login itself. Only a confirmed guest is sent straight to /login.
+  const signedIn = authStatus !== "anonymous";
   const cartCount = useAppSelector((state) => state.cart.cart?.totalQuantity ?? 0);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -226,7 +229,11 @@ export default function HeaderView({ announcement, nav: navLinks, helpEmail }: H
                   onClick={() => setMenuOpen(false)}
                   className="flex items-center justify-between border-b border-cream/10 py-4 font-display text-xl text-cream transition-colors hover:text-sage"
                 >
-                  {signedIn ? "My account" : "Sign in"}
+                  {authStatus === "authenticated"
+                    ? "My account"
+                    : authStatus === "unknown"
+                      ? "Account"
+                      : "Sign in"}
                   <ChevronDown className="size-4 -rotate-90 text-sage" />
                 </Link>
               </nav>

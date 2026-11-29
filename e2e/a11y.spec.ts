@@ -16,7 +16,7 @@ const PAGES = [
   "/about",
   "/care-guide",
   "/faq",
-  "/reels",
+  "/pulse",
   "/contact",
   "/gift-cards",
   "/careers",

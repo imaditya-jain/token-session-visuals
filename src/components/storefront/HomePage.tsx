@@ -7,6 +7,7 @@ import {
   GiftsTeaser,
   PlantFinderTeaser,
   PromoSplit,
+  ServicesTeaser,
   SeasonalBanner,
   StoryTestimonial,
   Testimonials,
@@ -28,6 +29,7 @@ export default async function HomePage() {
         <TrustBar />
         <Collections />
         <BestSellers />
+        <ServicesTeaser />
         <PlantFinderTeaser />
         <GiftsTeaser />
         <PromoSplit />

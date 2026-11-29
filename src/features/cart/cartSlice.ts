@@ -1,6 +1,7 @@
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 
 import type { Cart } from "@/lib/cart";
+import type { UpsellItem } from "@/lib/upsell";
 
 import { signedOut } from "@/features/auth/authSlice";
 import type { ApiFailure } from "@/features/auth/types";
@@ -16,6 +17,8 @@ export type CartState = {
   linkedUserId: string | null;
   /** The visitor gave their email for a booking in this page session, so the cart's buyer email is theirs to keep. */
   guestIdentified: boolean;
+  /** "Complete the set" suggestions for the current cart contents. */
+  upsell: UpsellItem[];
 };
 
 const initialState: CartState = {
@@ -25,6 +28,7 @@ const initialState: CartState = {
   error: null,
   linkedUserId: null,
   guestIdentified: false,
+  upsell: [],
 };
 
 const cartSlice = createSlice({
@@ -46,6 +50,9 @@ const cartSlice = createSlice({
         state.guestIdentified = false;
       }
     },
+    upsellReceived(state, action: PayloadAction<UpsellItem[]>) {
+      state.upsell = action.payload;
+    },
     cartLinked(state, action: PayloadAction<string | null>) {
       state.linkedUserId = action.payload;
     },
@@ -65,6 +72,13 @@ const cartSlice = createSlice({
   },
 });
 
-export const { setCartOpen, cartStarted, cartReceived, cartFailed, cartLinked, guestIdentified } =
-  cartSlice.actions;
+export const {
+  setCartOpen,
+  cartStarted,
+  cartReceived,
+  cartFailed,
+  cartLinked,
+  guestIdentified,
+  upsellReceived,
+} = cartSlice.actions;
 export default cartSlice.reducer;
