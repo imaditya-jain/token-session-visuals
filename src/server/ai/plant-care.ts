@@ -9,7 +9,7 @@ import {
   webResearch,
   type CatalogLine,
 } from "@/server/ai/plant-doctor";
-import { searchWeb, type WebDocument } from "@/server/ai/web-search";
+import { searchWeb, TRUSTED_CARE_DOMAINS, type WebDocument } from "@/server/ai/web-search";
 
 const careResearchSchema = z.object({
   commonName: z.string(),
@@ -73,7 +73,8 @@ async function fromDocuments(input: {
   const documents = await searchWeb(
     `${name} indoor care: how often to water and how often to fertilise`,
     {
-      timeoutMs: Math.min(15_000, input.timeoutMs),
+      timeoutMs: Math.min(20_000, input.timeoutMs),
+      preferDomains: TRUSTED_CARE_DOMAINS,
     },
   );
   if (!documents) return null;

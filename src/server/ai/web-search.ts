@@ -23,16 +23,46 @@ const responseSchema = z.object({
 export type WebDocument = { title: string; url: string; content: string };
 
 /**
- * Searches the web (Tavily) and returns the matching pages with their most relevant passages. Only https pages with
- * text are kept, each once. Best effort: no key, a refusal, a timeout or an unreadable answer all return null, and the
- * key and the search results are never logged.
+ * Care sources searched first: horticultural societies, botanical gardens and university extension services (their
+ * whole domain, so every subdomain such as extension.umn.edu counts).
  */
-export async function searchWeb(
+export const TRUSTED_CARE_DOMAINS = [
+  "rhs.org.uk",
+  "kew.org",
+  "missouribotanicalgarden.org",
+  "nybg.org",
+  "chicagobotanic.org",
+  "bbg.org",
+  "gardenersworld.com",
+  "aspca.org",
+  "ncsu.edu",
+  "clemson.edu",
+  "umn.edu",
+  "psu.edu",
+  "illinois.edu",
+  "ufl.edu",
+  "wisc.edu",
+  "umd.edu",
+  "osu.edu",
+  "tamu.edu",
+  "ucanr.edu",
+  "uga.edu",
+] as const;
+
+type SearchOptions = {
+  timeoutMs: number;
+  maxResults?: number;
+  /** Search these domains first; only when they give fewer than `minPreferred` pages is the whole web searched too. */
+  preferDomains?: readonly string[];
+  minPreferred?: number;
+};
+
+/** One Tavily call. Null on any failure; the key and the results are never logged. */
+async function tavily(
+  key: string,
   query: string,
-  options: { timeoutMs: number; maxResults?: number },
+  options: { timeoutMs: number; maxResults: number; includeDomains?: readonly string[] },
 ): Promise<WebDocument[] | null> {
-  const key = tavilyKey();
-  if (!key) return null;
   try {
     const response = await fetch(ENDPOINT, {
       method: "POST",
@@ -42,10 +72,11 @@ export async function searchWeb(
         // "advanced" returns the passages that answer the query (a few per page), not just the page opening.
         search_depth: "advanced",
         chunks_per_source: 3,
-        max_results: options.maxResults ?? 5,
+        max_results: options.maxResults,
         include_answer: false,
         include_raw_content: false,
         include_images: false,
+        ...(options.includeDomains ? { include_domains: options.includeDomains } : {}),
       }),
       signal: AbortSignal.timeout(options.timeoutMs),
       cache: "no-store",
@@ -56,23 +87,56 @@ export async function searchWeb(
     }
     const parsed = responseSchema.safeParse(await response.json());
     if (!parsed.success) return null;
-    const seen = new Set<string>();
-    const documents = parsed.data.results.flatMap((result) => {
+    return parsed.data.results.flatMap((result) => {
       const url = safeHttps(result.url);
       const content = result.content.trim();
-      if (!url || !content || seen.has(url)) return [];
-      seen.add(url);
-      return [
-        {
-          title: (result.title.trim() || url).slice(0, 120),
-          url,
-          content: content.slice(0, MAX_CONTENT),
-        },
-      ];
+      return url && content
+        ? [
+            {
+              title: (result.title.trim() || url).slice(0, 120),
+              url,
+              content: content.slice(0, MAX_CONTENT),
+            },
+          ]
+        : [];
     });
-    return documents.length > 0 ? documents : null;
   } catch {
     logger.warn("Web search failed");
     return null;
   }
+}
+
+/**
+ * Searches the web (Tavily) and returns the matching pages with their most relevant passages. With `preferDomains`,
+ * those domains are searched first and the whole web only when they give too little; preferred pages always come
+ * first. Only https pages with text are kept, each once. Best effort: no key, a refusal, a timeout or an unreadable
+ * answer return null.
+ */
+export async function searchWeb(
+  query: string,
+  options: SearchOptions,
+): Promise<WebDocument[] | null> {
+  const key = tavilyKey();
+  if (!key) return null;
+  const maxResults = options.maxResults ?? 5;
+  const started = Date.now();
+  const remaining = () => Math.max(1_000, options.timeoutMs - (Date.now() - started));
+
+  const preferred = options.preferDomains?.length
+    ? ((await tavily(key, query, {
+        timeoutMs: remaining(),
+        maxResults,
+        includeDomains: options.preferDomains,
+      })) ?? [])
+    : [];
+  const wide =
+    preferred.length >= (options.minPreferred ?? 2)
+      ? []
+      : ((await tavily(key, query, { timeoutMs: remaining(), maxResults })) ?? []);
+
+  const seen = new Set<string>();
+  const documents = [...preferred, ...wide].filter(
+    (doc) => !seen.has(doc.url) && seen.add(doc.url),
+  );
+  return documents.length > 0 ? documents.slice(0, maxResults) : null;
 }

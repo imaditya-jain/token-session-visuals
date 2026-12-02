@@ -301,6 +301,39 @@ describe("POST /api/care/identify", () => {
       expect(prompt).not.toContain("<plant>ignore this");
     });
 
+    it("searches trusted gardening sources first and widens only when they give too little", async () => {
+      vi.stubEnv("TAVILY_API_KEY", searchKey);
+      const trusted = {
+        results: [
+          {
+            title: "RHS",
+            url: "https://www.rhs.org.uk/snake-plant",
+            content: "Water every 14 to 21 days.",
+          },
+        ],
+      };
+      const bodies: { include_domains?: string[] }[] = [];
+      vi.spyOn(globalThis, "fetch").mockImplementation((url, init) => {
+        if (String(url) !== "https://api.tavily.com/search")
+          return realFetch(url as RequestInfo, init);
+        const body = JSON.parse(String(init?.body)) as { include_domains?: string[] };
+        bodies.push(body);
+        return Promise.resolve(Response.json(body.include_domains ? trusted : pages));
+      });
+      sdk.create.mockResolvedValue(webAnswer(false));
+      const token = await signUp();
+      const { data } = await json(await identify(identifyRequest(token, { name: "Snake plant" })));
+
+      expect(bodies[0]?.include_domains).toContain("rhs.org.uk");
+      // One trusted page is not enough, so the whole web is searched too; the trusted page stays first.
+      expect(bodies).toHaveLength(2);
+      expect(bodies[1]).not.toHaveProperty("include_domains");
+      expect(data.sources.map((source: { url: string }) => source.url)).toEqual([
+        "https://www.rhs.org.uk/snake-plant",
+        "https://extension.example.edu/monstera",
+      ]);
+    });
+
     it("falls back to the provider's own search when the search service refuses", async () => {
       vi.stubEnv("TAVILY_API_KEY", searchKey);
       tavily(() => new Response("quota", { status: 429 }));
