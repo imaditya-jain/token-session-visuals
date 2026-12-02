@@ -72,10 +72,18 @@ test.describe("cart UI", () => {
     await expect(page).toHaveURL(/\/shop$/);
   });
 
-  test("an unavailable store is reported on the card, not silently ignored", async ({ page }) => {
+  test("adding to the cart is never silently ignored", async ({ page }) => {
     await page.goto("/shop");
     const add = page.getByRole("button", { name: /^Try again: add|^Add to cart: / }).first();
     await add.click({ force: true });
-    await expect(add).toHaveText(/Try again/);
+    // The same file runs against the test server (no store: the card must say so) and, as the production smoke test,
+    // against the live site (the item must land in the cart). Either outcome is visible; nothing happening is not.
+    const reported = page.getByRole("button", { name: /^Try again: add/ }).first();
+    // A successful add opens the mini-cart (which hides the header from assistive tech) with the plant in it.
+    const added = page
+      .getByRole("dialog", { name: "Your cart" })
+      .getByRole("button", { name: /^Remove / })
+      .first();
+    await expect(reported.or(added)).toBeVisible();
   });
 });
