@@ -21,9 +21,13 @@ import { ApiError, apiDownload, apiFetch } from "@/lib/api-client";
 import {
   type CarePlantDto,
   type CarePreview,
+  CUSTOM_MONTHS,
+  DEFAULT_REMIND_MONTHS,
   dueState,
   type DueState,
   MAX_CARE_PLANTS,
+  REMIND_PRESETS,
+  remindUntilFrom,
 } from "@/lib/plant-care";
 import { shrinkImage } from "@/lib/shrink-image";
 
@@ -39,6 +43,20 @@ const AGO = [
   { days: 7, label: "A week ago" },
   { days: 14, label: "2 weeks ago" },
 ];
+/** Feeding is often weeks apart, so "last fed" reaches further back. */
+const FEED_AGO = [...AGO, { days: 30, label: "A month ago" }, { days: 60, label: "2 months ago" }];
+
+const shortDate = (date: Date) =>
+  date.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+
+/** Months chosen in the "Remind me for" control: a preset, or the custom number (clamped to CUSTOM_MONTHS). */
+function chosenMonths(period: string, custom: string): number {
+  if (period !== "custom") return Number(period);
+  const months = Math.round(Number(custom));
+  return Number.isFinite(months)
+    ? Math.min(CUSTOM_MONTHS.max, Math.max(CUSTOM_MONTHS.min, months))
+    : DEFAULT_REMIND_MONTHS;
+}
 
 const friendly = (error: unknown): string =>
   error instanceof ApiError
@@ -206,6 +224,9 @@ function PlantCard({
           />
         ) : null}
       </div>
+      {plant.nextWater || plant.nextFeed ? (
+        <ReminderPeriod plant={plant} now={now} onChange={onChange} />
+      ) : null}
       <p role="status" className="sr-only">
         {splash ? `${name} updated` : ""}
       </p>
@@ -315,6 +336,69 @@ function ProductRow({ products }: { products: CarePlantDto["products"] }) {
 const selectClass =
   "min-h-11 w-full rounded-xl border border-input bg-background px-3 text-base shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring md:text-sm";
 
+/** How long a plant's reminders run, with a select to change or renew the period. */
+function ReminderPeriod({
+  plant,
+  now,
+  onChange,
+}: {
+  plant: CarePlantDto;
+  now: Date;
+  onChange: (plant: CarePlantDto) => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const until = plant.remindUntil ? new Date(plant.remindUntil) : null;
+  const ended = until !== null && until.getTime() < now.getTime();
+  const name = plant.nickname || plant.commonName;
+
+  const change = async (months: number) => {
+    setBusy(true);
+    setError(null);
+    try {
+      onChange(
+        await apiFetch<CarePlantDto>(`/api/care/plants/${plant.id}`, {
+          method: "PATCH",
+          json: { remindUntil: remindUntilFrom(new Date(), months).toISOString() },
+        }),
+      );
+    } catch (caught) {
+      setError(friendly(caught));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+      <span className={ended ? "text-destructive" : "text-muted-foreground"}>
+        {until
+          ? `${ended ? "Reminders ended" : "Reminders until"} ${shortDate(until)}`
+          : "Reminders keep going"}
+      </span>
+      <select
+        aria-label={`${ended ? "Renew" : "Change"} how long reminders run for ${name}`}
+        disabled={busy}
+        value=""
+        onChange={(e) => e.target.value && void change(Number(e.target.value))}
+        className="min-h-11 rounded-full border border-input bg-background px-3 text-sm font-semibold text-forest"
+      >
+        <option value="">{ended ? "Renew…" : "Change…"}</option>
+        {[...REMIND_PRESETS, { months: 24, label: "2 years" }].map((preset) => (
+          <option key={preset.months} value={preset.months}>
+            {preset.label} from today
+          </option>
+        ))}
+      </select>
+      {error ? (
+        <p role="alert" className="w-full text-destructive">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 function Review({
   preview,
   onSaved,
@@ -333,15 +417,20 @@ function Review({
   );
   const [wateredAgo, setWateredAgo] = useState("0");
   const [fedAgo, setFedAgo] = useState("never");
+  const [period, setPeriod] = useState(String(DEFAULT_REMIND_MONTHS));
+  const [customMonths, setCustomMonths] = useState("9");
+  const months = chosenMonths(period, customMonths);
+  /** Fixed for the life of the form, so the "until" line doesn't change between renders. */
+  const [today] = useState(() => new Date());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const sourced = preview.sources.length > 0;
 
   const waterOptions = unique([...COMMON_WATER, ...(water ? [Number(water)] : [])]);
   const feedOptions = unique([...COMMON_FEED, ...(feed ? [Number(feed)] : [])]);
-  const ago = (days: string) => new Date(Date.now() - Number(days) * DAY_MS).toISOString();
-
   const save = async () => {
+    const now = Date.now();
+    const ago = (days: string) => new Date(now - Number(days) * DAY_MS).toISOString();
     setBusy(true);
     setError(null);
     try {
@@ -356,6 +445,10 @@ function Review({
           feedEveryDays: feed ? Number(feed) : null,
           lastWatered: ago(wateredAgo),
           lastFed: fedAgo === "never" ? null : ago(fedAgo),
+          remindUntil:
+            water || feed
+              ? remindUntilFrom(new Date(now), chosenMonths(period, customMonths)).toISOString()
+              : null,
           sources: preview.sources,
           productHandles: preview.products.map(({ product, reason }) => ({
             handle: product.slug,
@@ -476,7 +569,7 @@ function Review({
               onChange={(e) => setFedAgo(e.target.value)}
             >
               <option value="never">Not yet</option>
-              {AGO.map((option) => (
+              {FEED_AGO.map((option) => (
                 <option key={option.days} value={option.days}>
                   {option.label}
                 </option>
@@ -484,6 +577,50 @@ function Review({
             </select>
           </div>
         </div>
+        {water || feed ? (
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="cp-period" className="mb-1.5 block text-sm font-medium">
+                Remind me for
+              </label>
+              <select
+                id="cp-period"
+                className={selectClass}
+                value={period}
+                onChange={(e) => setPeriod(e.target.value)}
+                aria-describedby="cp-period-end"
+              >
+                {REMIND_PRESETS.map((preset) => (
+                  <option key={preset.months} value={preset.months}>
+                    {preset.label}
+                  </option>
+                ))}
+                <option value="custom">Custom</option>
+              </select>
+            </div>
+            {period === "custom" ? (
+              <div>
+                <label htmlFor="cp-months" className="mb-1.5 block text-sm font-medium">
+                  Number of months ({CUSTOM_MONTHS.min} to {CUSTOM_MONTHS.max})
+                </label>
+                <input
+                  id="cp-months"
+                  type="number"
+                  inputMode="numeric"
+                  min={CUSTOM_MONTHS.min}
+                  max={CUSTOM_MONTHS.max}
+                  value={customMonths}
+                  onChange={(e) => setCustomMonths(e.target.value)}
+                  aria-describedby="cp-period-end"
+                  className={selectClass}
+                />
+              </div>
+            ) : null}
+            <p id="cp-period-end" className="text-sm text-muted-foreground sm:col-span-2">
+              Reminders until {shortDate(remindUntilFrom(today, months))}
+            </p>
+          </div>
+        ) : null}
         <div className="mt-4">
           <label htmlFor="cp-nick" className="mb-1.5 block text-sm font-medium">
             Give it a name (optional)

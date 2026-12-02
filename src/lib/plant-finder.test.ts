@@ -250,7 +250,9 @@ describe("the deck learns from the swipes", () => {
   it("offers more of the kind that was liked", () => {
     const first = buildDeck(pool, answers, 8);
     const likedKind = first[0]!.category;
-    const liked = adaptDeck(pool, answers, first, ["like", "like"], 8, 2);
+    // Like the first card's kind and pass the second (a different kind), so the signal is unambiguous.
+    expect(first[1]!.category).not.toBe(likedKind);
+    const liked = adaptDeck(pool, answers, first, ["like", "pass"], 8, 2);
     const baseline = adaptDeck(pool, answers, first, [], 8, 2);
     const tailOf = (deck: FinderPlant[]) => deck.slice(4);
     expect(count(tailOf(liked), likedKind)).toBeGreaterThanOrEqual(
@@ -295,5 +297,43 @@ describe("the deck learns from the swipes", () => {
     const small = [succulents[0]!, leafy[0]!, ferns[0]!];
     const deck = adaptDeck(small, answers, buildDeck(small, answers, 8), ["pass"], 8, 2);
     expect(deck).toHaveLength(3);
+  });
+});
+
+describe("the learned taste stays in proportion", () => {
+  const pool = [
+    ...Array.from({ length: 6 }, (_, i) =>
+      plant(`c${i}`, { category: "Cacti", light: "Full sun" }),
+    ),
+    ...Array.from({ length: 6 }, (_, i) =>
+      plant(`p${i}`, { category: "Palms", light: "Bright, indirect light" }),
+    ),
+  ];
+  const swipes = (n: number, verdict: "like" | "pass") =>
+    pool.slice(0, n).map((p) => ({ plant: p, verdict }));
+
+  it("is bounded and grows with evidence: one like is a hint, five are a pattern", () => {
+    const one = affinity(pool[5]!, tasteProfile(swipes(1, "like"), pool), pool);
+    const five = affinity(pool[5]!, tasteProfile(swipes(5, "like"), pool), pool);
+    expect(one).toBeGreaterThan(0);
+    expect(five).toBeGreaterThan(one);
+    expect(five).toBeLessThan(1);
+    expect(affinity(pool[5]!, tasteProfile(swipes(5, "pass"), pool), pool)).toBeGreaterThan(-1);
+  });
+
+  it("never recommends a passed plant, or one that would struggle in the light, while better ones exist", () => {
+    const answers: Answers = { light: "medium", size: "medium", budget: "any" };
+    const passedPalm = pool[6]!.id;
+    // Even liking cacti (full sun) does not put them above palms in a medium-light home.
+    const liked = pool.slice(0, 3).map((p) => p.id);
+    const top = rankPlants(pool, answers, liked, [passedPalm], 3).map((m) => m.plant.id);
+    expect(top).not.toContain(passedPalm);
+    expect(top.every((id) => id.startsWith("p"))).toBe(true);
+  });
+
+  it("falls back to the next tier when nothing better is left", () => {
+    const answers: Answers = { light: "low", size: "medium", budget: "any" };
+    const cacti = pool.slice(0, 6);
+    expect(rankPlants(cacti, answers, [], [], 3)).toHaveLength(3);
   });
 });

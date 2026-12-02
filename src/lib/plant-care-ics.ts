@@ -1,4 +1,4 @@
-import { nextDue, type CarePlantDto } from "@/lib/plant-care";
+import { nextDue, nextFeedDue, type CarePlantDto } from "@/lib/plant-care";
 
 /** RFC 5545 text escaping. */
 const escapeText = (value: string) =>
@@ -40,6 +40,7 @@ export function plantCareCalendar(plants: CarePlantDto[], now: Date): string {
     "X-WR-CALNAME:Fernwood plant care",
   ];
   for (const plant of plants) {
+    const until = plant.remindUntil ? new Date(plant.remindUntil) : null;
     const name = plant.nickname || plant.commonName;
     const tasks = [
       {
@@ -51,7 +52,11 @@ export function plantCareCalendar(plants: CarePlantDto[], now: Date): string {
       {
         key: "feed",
         label: "Feed",
-        due: nextDue(plant.lastFed ? new Date(plant.lastFed) : null, plant.feedEveryDays),
+        due: nextFeedDue(
+          plant.lastFed ? new Date(plant.lastFed) : null,
+          plant.feedEveryDays,
+          new Date(plant.createdAt),
+        ),
         every: plant.feedEveryDays,
       },
     ];
@@ -59,12 +64,14 @@ export function plantCareCalendar(plants: CarePlantDto[], now: Date): string {
       if (!task.due || !task.every) continue;
       // An overdue task starts today, so the calendar never fills with past reminders.
       const start = task.due.getTime() < now.getTime() ? now : task.due;
+      // The chosen reminder period is over (or ends before the first one): nothing to put in the calendar.
+      if (until && ymd(start) > ymd(until)) continue;
       lines.push(
         "BEGIN:VEVENT",
         `UID:${plant.id}-${task.key}@fernwood`,
         `DTSTAMP:${stamp(now)}`,
         `DTSTART;VALUE=DATE:${ymd(start)}`,
-        `RRULE:FREQ=DAILY;INTERVAL=${task.every}`,
+        `RRULE:FREQ=DAILY;INTERVAL=${task.every}${until ? `;UNTIL=${ymd(until)}` : ""}`,
         fold(`SUMMARY:${escapeText(`${task.label}: ${name}`)}`),
         "TRANSP:TRANSPARENT",
         "END:VEVENT",

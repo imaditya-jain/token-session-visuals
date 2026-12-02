@@ -40,6 +40,7 @@ const env = {
   GEMINI_API_KEY: "",
   GEMINI_APIKEY: "",
   ANTHROPIC_API_KEY: "",
+  TAVILY_API_KEY: "",
   // Seal Subscriptions is switched off too: tests must never reach the real billing provider.
   SEAL_API_TOKEN: "",
   SEAL_API_SECRET: "",

@@ -79,15 +79,25 @@ export type Match<T extends FinderPlant = FinderPlant> = {
 
 const SIZE_ORDER: readonly SizeId[] = ["small", "medium", "large"];
 
+/** Steps between the light a plant wants and the light the shopper has (0 = suits); null when the catalogue doesn't say. */
+function lightDistance(plant: FinderPlant, answers: Answers): number | null {
+  const range = lightRange(plant.light);
+  if (!range) return null;
+  const want = LIGHT_ORDER.indexOf(answers.light);
+  return want < range[0] ? range[0] - want : want > range[1] ? want - range[1] : 0;
+}
+
+/** True when the plant would struggle in the shopper's light (two or more steps away). */
+const wrongLight = (plant: FinderPlant, answers: Answers) =>
+  (lightDistance(plant, answers) ?? 0) >= 2;
+
 /** How well a plant fits what the shopper told us about their space (higher is better). */
 function fit(plant: FinderPlant, answers: Answers): { score: number; reasons: Reason[] } {
   let score = 0;
   const reasons: Reason[] = [];
 
-  const range = lightRange(plant.light);
-  if (range) {
-    const want = LIGHT_ORDER.indexOf(answers.light);
-    const distance = want < range[0] ? range[0] - want : want > range[1] ? want - range[1] : 0;
+  const distance = lightDistance(plant, answers);
+  if (distance !== null) {
     if (distance === 0) {
       score += 3;
       reasons.push({ id: "light", text: `Happy in ${plant.light.toLowerCase()}` });
@@ -142,17 +152,25 @@ export function buildDeck<T extends FinderPlant>(plants: T[], answers: Answers, 
 }
 
 /**
- * What a shopper's swipes say about their taste, learned the way a swipe app learns: every plant has a few features
- * (its kind, its size, the light it likes, its price band), a like adds weight to the features of that plant and a
- * pass takes it away, and newer swipes count a little more than older ones. A plant is then scored by the weights of
- * its own features. Only catalogue facts are used, so the profile never claims anything the product page doesn't.
+ * What a shopper's swipes say about their taste. Every plant has a few features (its kind, its size, the light it likes,
+ * its price band). For each feature the profile keeps how often it was swiped and how often it was liked, newer swipes
+ * counting a little more. A feature's "lean" is its like rate pulled towards 50/50 by a prior of PRIOR pseudo-swipes
+ * (Bayesian smoothing, a Beta(1,1) prior): one like is a hint, five likes are a pattern, and a feature never seen is
+ * neutral. A plant's affinity is the weighted mean lean of its own features, so it stays between -1 and 1 however many
+ * cards were swiped. Only catalogue facts are used, so the profile never claims anything the product page doesn't.
  */
-export type Taste = ReadonlyMap<string, number>;
+export type Taste = ReadonlyMap<string, { like: number; seen: number }>;
 
 /** Weight of each kind of feature: the kind of plant says the most about taste, the price band the least. */
 const FEATURE_WEIGHT = { cat: 1.5, size: 1, light: 0.6, price: 0.5 } as const;
 /** Each older swipe counts this much less than the one after it. */
 const RECENCY = 0.88;
+/** Pseudo-swipes (half liked, half passed) every feature starts with. */
+const PRIOR = 2;
+/** How much a fully confident taste (affinity 1) is worth against the space fit. */
+const TASTE_WEIGHT = { deck: 5, explore: 1, rank: 3 } as const;
+/** Score taken off a card whose light is clearly wrong for the space (two or more steps away). */
+const WRONG_LIGHT = 6;
 
 /** Cheap, middle or dear compared with the rest of the catalogue; null when every plant costs the same (no signal). */
 const priceBand = (
@@ -176,8 +194,10 @@ function featuresOf(
   if (size) features.push({ key: `size:${size}`, weight: FEATURE_WEIGHT.size });
   const range = lightRange(plant.light);
   if (range) {
+    // The light weight is shared across the levels a plant accepts, so a tolerant plant doesn't count light several times.
+    const levels = range[1] - range[0] + 1;
     for (let level = range[0]; level <= range[1]; level++)
-      features.push({ key: `light:${level}`, weight: FEATURE_WEIGHT.light });
+      features.push({ key: `light:${level}`, weight: FEATURE_WEIGHT.light / levels });
   }
   const band = priceBand(plant, prices);
   if (band) features.push({ key: `price:${band}`, weight: FEATURE_WEIGHT.price });
@@ -190,27 +210,38 @@ export function tasteProfile(
   pool: readonly FinderPlant[],
 ): Taste {
   const prices = pool.map((p) => p.price);
-  const weights = new Map<string, number>();
+  const counts = new Map<string, { like: number; seen: number }>();
   swipes.forEach((swipe, i) => {
     const recency = RECENCY ** (swipes.length - 1 - i);
-    const sign = swipe.verdict === "like" ? 1 : -1;
     for (const f of featuresOf(swipe.plant, prices)) {
-      weights.set(f.key, (weights.get(f.key) ?? 0) + sign * f.weight * recency);
+      const entry = counts.get(f.key) ?? { like: 0, seen: 0 };
+      entry.seen += recency;
+      if (swipe.verdict === "like") entry.like += recency;
+      counts.set(f.key, entry);
     }
   });
-  return weights;
+  return counts;
 }
 
-/** How much the profile likes a plant: the sum of the weights of its features (negative = steer away). */
+/** How much the profile likes a plant, from -1 (keeps passing this kind) to 1 (keeps liking it); 0 = no idea yet. */
 export function affinity(plant: FinderPlant, taste: Taste, pool: readonly FinderPlant[]): number {
   const prices = pool.map((p) => p.price);
-  return featuresOf(plant, prices).reduce((sum, f) => sum + (taste.get(f.key) ?? 0), 0);
+  let lean = 0;
+  let total = 0;
+  for (const f of featuresOf(plant, prices)) {
+    const entry = taste.get(f.key);
+    const rate = entry ? (entry.like + PRIOR / 2) / (entry.seen + PRIOR) : 0.5;
+    lean += f.weight * (rate - 0.5);
+    total += f.weight;
+  }
+  return total === 0 ? 0 : (2 * lean) / total;
 }
 
 /**
  * Re-picks the cards that have not been shown yet, so the deck follows the swipes: after likes it offers more of that
  * kind, after passes it steers away from it, and it keeps trying something different now and then so the shopper can
- * still discover what they didn't know they liked.
+ * still discover what they didn't know they liked. Plants that would struggle in the shopper's light, and sold-out
+ * ones, only appear when nothing better is left.
  *
  * `deck` is the deck so far and `verdicts` the answers to its first cards. The cards already decided and the next
  * `keep` ones stay exactly as they are (what is on screen never changes under the shopper's thumb); everything after
@@ -245,9 +276,12 @@ export function adaptDeck<T extends FinderPlant>(
     let bestScore = Number.NEGATIVE_INFINITY;
     candidates.forEach((plant, i) => {
       const seen = shownCategories.get(plant.category) ?? 0;
-      let score = fit(plant, answers).score * 0.6 + (plant.inStock ? 0 : -6);
+      let score = fit(plant, answers).score * 0.6 + (plant.inStock ? 0 : -WRONG_LIGHT - 2);
+      if (wrongLight(plant, answers)) score -= WRONG_LIGHT;
       const liking = affinity(plant, taste, eligible);
-      score += explore ? Math.max(0, liking) * 0.2 - seen * 2.5 : liking * 1.2;
+      score += explore
+        ? Math.max(0, liking) * TASTE_WEIGHT.explore - seen * 2.5
+        : liking * TASTE_WEIGHT.deck;
       // Not the same kind several times in a row.
       score -= seen * 0.8;
       if (score > bestScore) {
@@ -263,7 +297,25 @@ export function adaptDeck<T extends FinderPlant>(
   return [...fixed, ...tail];
 }
 
-/** Ranks the plants for the answers and the swipes. Out-of-stock plants never take the top places. */
+/** How alike two plants are, from catalogue facts only: same kind, overlapping light, same size (0 to 3). */
+function similarity(a: FinderPlant, b: FinderPlant): number {
+  let s = 0;
+  if (a.category === b.category) s += 1.5;
+  const ra = lightRange(a.light);
+  const rb = lightRange(b.light);
+  if (ra && rb && ra[0] <= rb[1] && rb[0] <= ra[1]) s += 0.75;
+  const sa = sizeBucket(a.size);
+  if (sa && sa === sizeBucket(b.size)) s += 0.75;
+  return s;
+}
+
+/**
+ * Ranks the plants for the answers and the swipes. The score is the space fit, plus a bonus for a plant that was
+ * liked, its closeness to the most similar liked plant (minus half its closeness to the most similar passed one) and
+ * the learned taste. Results come in tiers, so a plant is only recommended over a better-placed one when nothing else
+ * is left: plants that suit the light come first, then ones that would struggle in it, then plants that were passed,
+ * and sold-out plants last.
+ */
 export function rankPlants<T extends FinderPlant>(
   plants: T[],
   answers: Answers,
@@ -282,43 +334,35 @@ export function rankPlants<T extends FinderPlant>(
     ],
     eligible,
   );
+  const closest = (plant: FinderPlant, others: readonly FinderPlant[]) =>
+    others.reduce(
+      (max, other) => (other.id === plant.id ? max : Math.max(max, similarity(plant, other))),
+      0,
+    );
 
-  const similarity = (a: FinderPlant, b: FinderPlant): number => {
-    let s = 0;
-    if (a.category === b.category) s += 1.5;
-    const ra = lightRange(a.light);
-    const rb = lightRange(b.light);
-    if (ra && rb && ra[0] <= rb[1] && rb[0] <= ra[1]) s += 0.75;
-    const sa = sizeBucket(a.size);
-    if (sa && sa === sizeBucket(b.size)) s += 0.75;
-    return s;
-  };
-
-  const matches = eligible.map((plant, index): Match<T> & { index: number } => {
+  const matches = eligible.map((plant, index) => {
     const base = fit(plant, answers);
     let score = base.score;
     const reasons = [...base.reasons];
-    if (liked.includes(plant.id)) {
+    const wasLiked = liked.includes(plant.id);
+    if (wasLiked) {
       score += 3;
-      reasons.push({ id: "liked", text: "You liked this one" });
+      reasons.push({ id: "liked" as const, text: "You liked this one" });
     }
-    const likedLike = likedPlants
-      .filter((other) => other.id !== plant.id)
-      .reduce((sum, other) => sum + similarity(plant, other), 0);
-    const passedLike = passedPlants
-      .filter((other) => other.id !== plant.id)
-      .reduce((sum, other) => sum + similarity(plant, other), 0);
-    score += likedLike - passedLike * 0.5;
-    score += affinity(plant, taste, eligible) * 0.5;
-    if (!liked.includes(plant.id) && likedLike >= 1.5)
-      reasons.push({ id: "liked", text: "Similar to plants you liked" });
-    if (passed.includes(plant.id)) score -= 3;
-    if (!plant.inStock) score -= 5;
-    return { plant, score, reasons, index };
+    const likedLike = closest(plant, likedPlants);
+    score += likedLike - closest(plant, passedPlants) * 0.5;
+    score += affinity(plant, taste, eligible) * TASTE_WEIGHT.rank;
+    if (!wasLiked && likedLike >= 1.5)
+      reasons.push({ id: "liked" as const, text: "Similar to plants you liked" });
+    const tier =
+      (plant.inStock ? 0 : 4) +
+      (passed.includes(plant.id) ? 2 : 0) +
+      (wrongLight(plant, answers) ? 1 : 0);
+    return { plant, score, reasons, index, tier };
   });
 
   return matches
-    .sort((a, b) => b.score - a.score || a.index - b.index)
+    .sort((a, b) => a.tier - b.tier || b.score - a.score || a.index - b.index)
     .slice(0, limit)
     .map(({ plant, score, reasons }) => ({ plant, score, reasons }));
 }

@@ -10,7 +10,7 @@ import type { Product } from "@/lib/types";
 export const MAX_CARE_PLANTS = 30;
 export const WATER_DAYS = { min: 1, max: 60 } as const;
 export const FEED_DAYS = { min: 7, max: 180 } as const;
-const DAY_MS = 86_400_000;
+export const DAY_MS = 86_400_000;
 
 export type CareSource = { title: string; url: string };
 
@@ -56,6 +56,8 @@ export type CarePlantDto = {
   feedEveryDays: number | null;
   lastWatered: string;
   lastFed: string | null;
+  /** Reminders end after this moment; `null` = they keep going. */
+  remindUntil: string | null;
   nextWater: string | null;
   nextFeed: string | null;
   sources: CareSource[];
@@ -67,6 +69,41 @@ export type CarePlantDto = {
 export function nextDue(last: Date | null, everyDays: number | null): Date | null {
   if (!last || !everyDays) return null;
   return new Date(last.getTime() + everyDays * DAY_MS);
+}
+
+/** The longest reminder period a person can choose (a little over two years, so "2 years" from any day fits). */
+export const REMIND_MAX_DAYS = 740;
+
+/** How long reminders run: the choices offered (months), plus a custom number of months in CUSTOM_MONTHS. */
+export const REMIND_PRESETS = [
+  { months: 3, label: "3 months" },
+  { months: 6, label: "6 months" },
+  { months: 12, label: "1 year" },
+] as const;
+export const CUSTOM_MONTHS = { min: 1, max: 24 } as const;
+export const DEFAULT_REMIND_MONTHS = 6;
+
+/**
+ * The end of a reminder period of `months` starting today: the same calendar day that many months later, at the end of
+ * that day (local time). A day the target month does not have (31 Jan + 1 month) becomes that month's last day.
+ */
+export function remindUntilFrom(now: Date, months: number): Date {
+  const month = now.getMonth() + months;
+  const lastDay = new Date(now.getFullYear(), month + 1, 0).getDate();
+  return new Date(now.getFullYear(), month, Math.min(now.getDate(), lastDay), 23, 59, 0, 0);
+}
+
+/**
+ * The next feed: the last feed plus the interval, or, for a plant never fed, the day it was added (feed it now, then
+ * every interval). `null` when there is no feeding interval.
+ */
+export function nextFeedDue(
+  lastFed: Date | null,
+  everyDays: number | null,
+  added: Date,
+): Date | null {
+  if (!everyDays) return null;
+  return lastFed ? nextDue(lastFed, everyDays) : added;
 }
 
 export type DueState = "overdue" | "today" | "soon" | "later" | "none";
@@ -128,6 +165,8 @@ export const createCarePlantSchema = z.object({
   /** ISO timestamps; "last time" may not be in the future. */
   lastWatered: z.iso.datetime(),
   lastFed: z.iso.datetime().nullable(),
+  /** When reminders stop (future, at most REMIND_MAX_DAYS ahead; checked in the service). `null` = no end. */
+  remindUntil: z.iso.datetime().nullable().default(null),
   sources: z.array(careSourceSchema).max(6),
   productHandles: z
     .array(z.object({ handle: z.string().regex(/^[a-z0-9-]{1,120}$/), reason: text(200) }))
@@ -141,6 +180,7 @@ export const updateCarePlantSchema = z
     nickname: text(60).optional(),
     waterEveryDays: z.number().int().min(WATER_DAYS.min).max(WATER_DAYS.max).nullable().optional(),
     feedEveryDays: z.number().int().min(FEED_DAYS.min).max(FEED_DAYS.max).nullable().optional(),
+    remindUntil: z.iso.datetime().nullable().optional(),
   })
   .refine((value) => Object.keys(value).length > 0, "Nothing to change.");
 export type UpdateCarePlant = z.infer<typeof updateCarePlantSchema>;
