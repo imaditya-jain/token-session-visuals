@@ -16,6 +16,8 @@ export type CarePlantRecord = {
   feedEveryDays: number | null;
   lastWatered: Date;
   lastFed: Date | null;
+  /** Reminders stop after this day (the person picks 3 months, 6 months, a year or a custom length). `null` = no end. */
+  remindUntil: Date | null;
   sources: { title: string; url: string }[];
   /** Handles only: price and stock are read live when the plan is shown. */
   products: { handle: string; reason: string }[];
@@ -32,6 +34,7 @@ const schema = new Schema<CarePlantRecord>({
   feedEveryDays: { type: Number, default: null, min: 7, max: 180 },
   lastWatered: { type: Date, required: true },
   lastFed: { type: Date, default: null },
+  remindUntil: { type: Date, default: null },
   sources: { type: [{ _id: false, title: String, url: String }], default: [] },
   products: { type: [{ _id: false, handle: String, reason: String }], default: [] },
   createdAt: { type: Date, required: true, default: () => new Date() },

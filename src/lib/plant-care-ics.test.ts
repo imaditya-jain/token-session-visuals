@@ -13,6 +13,7 @@ const plant = (overrides: Partial<CarePlantDto> = {}): CarePlantDto => ({
   feedEveryDays: null,
   lastWatered: "2026-03-01T08:00:00.000Z",
   lastFed: null,
+  remindUntil: null,
   nextWater: null,
   nextFeed: null,
   sources: [],
@@ -60,5 +61,15 @@ describe("plantCareCalendar", () => {
     expect(ics.split("\r\n").every((line) => new TextEncoder().encode(line).length <= 75)).toBe(
       true,
     );
+  });
+
+  it("ends the repeat on the chosen reminder end date", () => {
+    const ics = plantCareCalendar([plant({ remindUntil: "2026-06-02T10:00:00.000Z" })], now);
+    expect(ics).toContain("RRULE:FREQ=DAILY;INTERVAL=7;UNTIL=20260602");
+  });
+
+  it("leaves out a task whose reminder period is already over", () => {
+    const ics = plantCareCalendar([plant({ remindUntil: "2026-03-05T10:00:00.000Z" })], now);
+    expect(ics).not.toContain("BEGIN:VEVENT");
   });
 });
