@@ -36,6 +36,34 @@ test.describe("shop", () => {
     );
   });
 
+  test("on a phone, one Filter & sort panel holds every filter and the sort order", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/shop");
+    // The desktop dropdowns are not shown on phones.
+    await expect(page.getByRole("button", { name: /^Availability/ })).toBeHidden();
+    await page.getByRole("button", { name: /^Filter & sort/ }).click();
+    const panel = page.getByRole("dialog", { name: "Filter & sort" });
+    await panel.getByLabel("In stock").check();
+    await expect(page).toHaveURL(/stock=in/);
+    await panel.getByLabel("Price, low to high").check();
+    await expect(page).toHaveURL(/sort=price-asc/);
+    await panel.getByRole("button", { name: "Show results" }).click();
+    await expect(panel).toBeHidden();
+    await expect(page.getByRole("button", { name: /^Filter & sort 1 active/ })).toBeVisible();
+    const first = await priceOf(page, 0);
+    const second = await priceOf(page, 1);
+    expect(first).toBeLessThanOrEqual(second);
+
+    await page.getByRole("button", { name: /^Filter & sort/ }).click();
+    await page
+      .getByRole("dialog", { name: "Filter & sort" })
+      .getByRole("button", { name: "Clear all" })
+      .click();
+    await expect(page).not.toHaveURL(/stock=in/);
+  });
+
   test("availability filter updates the URL and results, and clears", async ({ page }) => {
     await page.goto("/shop");
     await page.getByRole("button", { name: /^Availability/ }).click();
