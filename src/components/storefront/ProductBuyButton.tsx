@@ -12,10 +12,13 @@ export default function ProductBuyButton({
   name,
   variantId,
   inStock,
+  compact = false,
 }: {
   name: string;
   variantId: string | undefined;
   inStock: boolean;
+  /** Smaller version for the phone buy bar. */
+  compact?: boolean;
 }) {
   const dispatch = useAppDispatch();
   const busy = useAppSelector((state) => state.cart.busy);
@@ -23,7 +26,9 @@ export default function ProductBuyButton({
 
   if (!inStock) {
     return (
-      <p className="flex h-14 w-full items-center justify-center rounded-full bg-muted text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+      <p
+        className={`flex w-full items-center justify-center rounded-full bg-muted font-semibold uppercase tracking-wider text-muted-foreground ${compact ? "h-11 text-xs" : "h-14 text-sm"}`}
+      >
         Sold out
       </p>
     );
@@ -53,9 +58,16 @@ export default function ProductBuyButton({
       onClick={() => void add()}
       aria-label={label}
       aria-busy={state === "adding"}
-      className="group flex h-14 w-full items-center justify-center gap-3 rounded-full bg-forest px-8 text-sm font-semibold uppercase tracking-wider text-cream shadow-lg transition-all duration-300 hover:-translate-y-0.5 hover:bg-forest-deep hover:shadow-xl active:translate-y-0 disabled:opacity-70"
+      className={
+        compact
+          ? "flex h-11 w-full items-center justify-center gap-2 rounded-full bg-forest px-5 text-xs font-semibold uppercase tracking-wider text-cream transition-colors hover:bg-forest-deep disabled:opacity-70"
+          : "group flex h-14 w-full items-center justify-center gap-3 rounded-full bg-forest px-8 text-sm font-semibold uppercase tracking-wider text-cream shadow-lg transition-all duration-300 hover:-translate-y-0.5 hover:bg-forest-deep hover:shadow-xl active:translate-y-0 disabled:opacity-70"
+      }
     >
-      <ShoppingBag className="size-5 transition-transform group-hover:-rotate-6" aria-hidden />
+      <ShoppingBag
+        className={compact ? "size-4" : "size-5 transition-transform group-hover:-rotate-6"}
+        aria-hidden
+      />
       {state === "adding" ? "Adding…" : state === "failed" ? "Try again" : "Add to cart"}
     </button>
   );
