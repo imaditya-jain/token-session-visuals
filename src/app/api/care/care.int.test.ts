@@ -287,6 +287,15 @@ describe("care plants", () => {
       (await create(call("/api/care/plants", token, "POST", plantBody({ waterEveryDays: 0 }))))
         .status,
     ).toBe(400);
+    const yesterday = new Date(Date.now() - 86_400_000).toISOString();
+    const tooFar = new Date(Date.now() + 800 * 86_400_000).toISOString();
+    for (const remindUntil of [yesterday, tooFar]) {
+      const refused = await create(
+        call("/api/care/plants", token, "POST", plantBody({ remindUntil })),
+      );
+      expect(refused.status).toBe(400);
+      expect((await json(refused)).error.code).toBe("invalid_reminder_end");
+    }
     expect(
       (await create(call("/api/care/plants", token, "POST", plantBody(), "https://evil.example")))
         .status,
@@ -307,6 +316,14 @@ describe("care plants", () => {
 
     const changed = await json(await PATCH(call(path, owner, "PATCH", { waterEveryDays: 3 })));
     expect(changed.data.waterEveryDays).toBe(3);
+
+    const inSixMonths = new Date(Date.now() + 182 * 86_400_000).toISOString();
+    const period = await json(
+      await PATCH(call(path, owner, "PATCH", { remindUntil: inSixMonths })),
+    );
+    expect(period.data.remindUntil).toBe(inSixMonths);
+    const endless = await json(await PATCH(call(path, owner, "PATCH", { remindUntil: null })));
+    expect(endless.data.remindUntil).toBeNull();
 
     expect((await PATCH(call(path, stranger, "PATCH", { action: "watered" }))).status).toBe(404);
     expect((await json(await list(call("/api/care/plants", stranger)))).data.items).toEqual([]);

@@ -7,8 +7,10 @@ import {
   type CarePlantDto,
   type CarePreview,
   type CreateCarePlant,
+  DAY_MS,
   MAX_CARE_PLANTS,
   nextDue,
+  REMIND_MAX_DAYS,
   type UpdateCarePlant,
 } from "@/lib/plant-care";
 import { plantCareCalendar } from "@/lib/plant-care-ics";
@@ -58,6 +60,7 @@ function toDto(row: CarePlantRecord, catalogue: Map<string, Product>): CarePlant
     feedEveryDays: row.feedEveryDays,
     lastWatered: row.lastWatered.toISOString(),
     lastFed: row.lastFed ? row.lastFed.toISOString() : null,
+    remindUntil: row.remindUntil ? row.remindUntil.toISOString() : null,
     nextWater: nextWater ? nextWater.toISOString() : null,
     nextFeed: nextFeed ? nextFeed.toISOString() : null,
     sources: row.sources,
@@ -188,6 +191,7 @@ export async function createPlant(userId: string, input: CreateCarePlant): Promi
   )
     throw badRequest("The last watering or feeding can't be in the future.", "date_in_future");
 
+  const remindUntil = reminderEnd(input.remindUntil, now);
   const catalogue = bySlug(await getProducts());
   const row = await CarePlant.create({
     userId: owner,
@@ -199,11 +203,24 @@ export async function createPlant(userId: string, input: CreateCarePlant): Promi
     feedEveryDays: input.feedEveryDays,
     lastWatered,
     lastFed,
+    remindUntil,
     sources: input.sources,
     // Only products the shop really sells are kept, so nothing the client typed is ever shown as ours.
     products: input.productHandles.filter((pick) => catalogue.has(pick.handle)),
   });
   return toDto(row.toObject(), catalogue);
+}
+
+/** Checks a chosen reminder end: it must lie ahead and within REMIND_MAX_DAYS. `null` (no end) passes through. */
+function reminderEnd(value: string | null, now: number): Date | null {
+  if (value === null) return null;
+  const end = new Date(value);
+  if (end.getTime() <= now || end.getTime() > now + REMIND_MAX_DAYS * DAY_MS)
+    throw badRequest(
+      "Choose a reminder period between tomorrow and two years from now.",
+      "invalid_reminder_end",
+    );
+  return end;
 }
 
 const ownedId = (id: string): string => {
@@ -223,6 +240,8 @@ export async function updatePlant(
   if (change.nickname !== undefined) set["nickname"] = change.nickname;
   if (change.waterEveryDays !== undefined) set["waterEveryDays"] = change.waterEveryDays;
   if (change.feedEveryDays !== undefined) set["feedEveryDays"] = change.feedEveryDays;
+  if (change.remindUntil !== undefined)
+    set["remindUntil"] = reminderEnd(change.remindUntil, Date.now());
   const row = await CarePlant.findOneAndUpdate(
     { _id: ownedId(id), userId: new Types.ObjectId(userId) },
     { $set: set },
