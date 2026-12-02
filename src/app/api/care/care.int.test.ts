@@ -342,7 +342,8 @@ describe("care plants", () => {
     const { data } = await json(created);
     expect(data.products).toHaveLength(1);
     expect(new Date(data.nextWater).getTime()).toBeGreaterThan(Date.now() + 7 * 86_400_000);
-    expect(data.nextFeed).toBeNull();
+    // Never fed yet: the first feed is due on the day the plant is added, then every interval.
+    expect(data.nextFeed).toBe(data.createdAt);
 
     const listed = await json(await list(call("/api/care/plants", token)));
     expect(listed.data.items).toHaveLength(1);

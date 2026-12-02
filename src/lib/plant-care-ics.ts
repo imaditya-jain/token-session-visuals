@@ -1,4 +1,4 @@
-import { nextDue, type CarePlantDto } from "@/lib/plant-care";
+import { nextDue, nextFeedDue, type CarePlantDto } from "@/lib/plant-care";
 
 /** RFC 5545 text escaping. */
 const escapeText = (value: string) =>
@@ -52,7 +52,11 @@ export function plantCareCalendar(plants: CarePlantDto[], now: Date): string {
       {
         key: "feed",
         label: "Feed",
-        due: nextDue(plant.lastFed ? new Date(plant.lastFed) : null, plant.feedEveryDays),
+        due: nextFeedDue(
+          plant.lastFed ? new Date(plant.lastFed) : null,
+          plant.feedEveryDays,
+          new Date(plant.createdAt),
+        ),
         every: plant.feedEveryDays,
       },
     ];

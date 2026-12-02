@@ -72,4 +72,13 @@ describe("plantCareCalendar", () => {
     const ics = plantCareCalendar([plant({ remindUntil: "2026-03-05T10:00:00.000Z" })], now);
     expect(ics).not.toContain("BEGIN:VEVENT");
   });
+
+  it("starts feeding on the day a never-fed plant was added", () => {
+    const ics = plantCareCalendar(
+      [plant({ feedEveryDays: 30, createdAt: "2026-03-05T10:00:00.000Z" })],
+      now,
+    );
+    expect(ics).toContain("UID:abc-feed@fernwood");
+    expect(ics).toMatch(/DTSTART;VALUE=DATE:20260305\r\nRRULE:FREQ=DAILY;INTERVAL=30/);
+  });
 });
