@@ -162,6 +162,15 @@ export function sealToken(): string | null {
   return token && token.length >= 10 ? token : null;
 }
 
+/**
+ * Tavily web search key (optional). Plant care research uses it to find care pages when the AI provider's own web
+ * search is unavailable (a free Gemini key is refused Google Search grounding). Unset = that step is skipped.
+ */
+export function tavilyKey(): string | null {
+  const key = process.env["TAVILY_API_KEY"]?.trim();
+  return key && key.length >= 20 ? key : null;
+}
+
 const aiSchema = z.object({
   /** Without a key the Plant Doctor reports itself as not set up; the rest of the site is unaffected. */
   ANTHROPIC_API_KEY: z.preprocess((v) => (v === "" ? undefined : v), z.string().min(20).optional()),
