@@ -74,6 +74,25 @@ export function nextDue(last: Date | null, everyDays: number | null): Date | nul
 /** The longest reminder period a person can choose (a little over two years, so "2 years" from any day fits). */
 export const REMIND_MAX_DAYS = 740;
 
+/** How long reminders run: the choices offered (months), plus a custom number of months in CUSTOM_MONTHS. */
+export const REMIND_PRESETS = [
+  { months: 3, label: "3 months" },
+  { months: 6, label: "6 months" },
+  { months: 12, label: "1 year" },
+] as const;
+export const CUSTOM_MONTHS = { min: 1, max: 24 } as const;
+export const DEFAULT_REMIND_MONTHS = 6;
+
+/**
+ * The end of a reminder period of `months` starting today: the same calendar day that many months later, at the end of
+ * that day (local time). A day the target month does not have (31 Jan + 1 month) becomes that month's last day.
+ */
+export function remindUntilFrom(now: Date, months: number): Date {
+  const month = now.getMonth() + months;
+  const lastDay = new Date(now.getFullYear(), month + 1, 0).getDate();
+  return new Date(now.getFullYear(), month, Math.min(now.getDate(), lastDay), 23, 59, 0, 0);
+}
+
 export type DueState = "overdue" | "today" | "soon" | "later" | "none";
 
 /** How urgent a due date is, in whole days relative to `now` (calendar-day based, so "today" means today). */
