@@ -93,6 +93,19 @@ export function remindUntilFrom(now: Date, months: number): Date {
   return new Date(now.getFullYear(), month, Math.min(now.getDate(), lastDay), 23, 59, 0, 0);
 }
 
+/**
+ * The next feed: the last feed plus the interval, or, for a plant never fed, the day it was added (feed it now, then
+ * every interval). `null` when there is no feeding interval.
+ */
+export function nextFeedDue(
+  lastFed: Date | null,
+  everyDays: number | null,
+  added: Date,
+): Date | null {
+  if (!everyDays) return null;
+  return lastFed ? nextDue(lastFed, everyDays) : added;
+}
+
 export type DueState = "overdue" | "today" | "soon" | "later" | "none";
 
 /** How urgent a due date is, in whole days relative to `now` (calendar-day based, so "today" means today). */

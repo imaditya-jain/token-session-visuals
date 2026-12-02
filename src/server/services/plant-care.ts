@@ -10,6 +10,7 @@ import {
   DAY_MS,
   MAX_CARE_PLANTS,
   nextDue,
+  nextFeedDue,
   REMIND_MAX_DAYS,
   type UpdateCarePlant,
 } from "@/lib/plant-care";
@@ -49,7 +50,7 @@ function hydrateProducts(
 
 function toDto(row: CarePlantRecord, catalogue: Map<string, Product>): CarePlantDto {
   const nextWater = nextDue(row.lastWatered, row.waterEveryDays);
-  const nextFeed = nextDue(row.lastFed, row.feedEveryDays);
+  const nextFeed = nextFeedDue(row.lastFed, row.feedEveryDays, row.createdAt);
   return {
     id: String(row._id),
     commonName: row.commonName,
