@@ -28,9 +28,10 @@ export default function CollectionBanner({
       />
       <div className="mx-auto max-w-7xl px-4 pb-24 pt-20 sm:px-6 sm:pb-32 sm:pt-28 lg:px-8">
         <div className="animate-rise text-center lg:text-left">
-          <p className="inline-flex items-center gap-2 rounded-full bg-cream/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.25em] text-sage ring-1 ring-cream/20 backdrop-blur-sm">
-            <Sprout className="size-3.5" aria-hidden />
-            {tagline}
+          {/* On phones a long label wraps inside the box (tighter tracking, balanced lines) instead of spilling out. */}
+          <p className="inline-flex max-w-full items-center gap-2 rounded-2xl bg-cream/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-sage ring-1 ring-cream/20 backdrop-blur-sm sm:rounded-full sm:tracking-[0.25em]">
+            <Sprout className="size-3.5 shrink-0" aria-hidden />
+            <span className="min-w-0 text-balance">{tagline}</span>
           </p>
           <h1 className="mt-5 font-display text-4xl font-medium leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">
             {title}
