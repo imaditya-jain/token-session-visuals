@@ -48,21 +48,27 @@ export default function EnquiryDetail({
   const mutation = useAdminMutation();
   const [note, setNote] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
+  // The last enquiry shown. After every change the enquiry is reloaded; showing the previous copy meanwhile (instead of
+  // a skeleton) keeps the form mounted, so a note being typed during the reload is never lost.
+  const [shown, setShown] = useState<Detail | null>(null);
+  const fresh = resource.status === "ready" ? resource.data.enquiry : null;
+  if (fresh && fresh !== shown) setShown(fresh);
+  const e = fresh ?? shown;
 
-  if (resource.status === "loading") {
+  if (!e) {
+    if (resource.status === "error") {
+      return (
+        <div role="alert" className="mt-6 text-sm text-destructive">
+          {resource.message}{" "}
+          <button className="underline" onClick={resource.retry}>
+            Try again
+          </button>
+        </div>
+      );
+    }
     return <Skeleton variant="form" />;
   }
-  if (resource.status === "error") {
-    return (
-      <div role="alert" className="mt-6 text-sm text-destructive">
-        {resource.message}{" "}
-        <button className="underline" onClick={resource.retry}>
-          Try again
-        </button>
-      </div>
-    );
-  }
-  const e = resource.data.enquiry;
+  const reloadError = resource.status === "error" ? resource.message : null;
 
   const update = async (patch: Record<string, unknown>) => {
     if (await mutation.run(`/api/admin/enquiries/${id}`, "PATCH", patch)) {
@@ -125,6 +131,14 @@ export default function EnquiryDetail({
         </Button>
       </section>
 
+      {reloadError ? (
+        <p role="alert" className="text-sm text-destructive">
+          {reloadError}{" "}
+          <button className="underline" onClick={resource.retry}>
+            Try again
+          </button>
+        </p>
+      ) : null}
       {mutation.error ? (
         <p
           role="alert"
