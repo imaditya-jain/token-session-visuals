@@ -424,7 +424,7 @@ export default function PlantDoctor({ enabled }: { enabled: boolean }) {
 
   if (status !== "authenticated") {
     return (
-      <div className="mx-auto max-w-lg text-center">
+      <div className="mx-auto max-w-2xl text-center">
         <span className="mx-auto flex size-16 items-center justify-center rounded-full bg-sage-light text-forest">
           <HeartPulse className="size-7" aria-hidden />
         </span>
@@ -435,6 +435,21 @@ export default function PlantDoctor({ enabled }: { enabled: boolean }) {
           The Plant Doctor looks at your photo and builds a care plan. A free account keeps your
           checks together.
         </p>
+        <ol className="mt-8 grid gap-3 text-left sm:grid-cols-3">
+          {[
+            ["1", "Photograph", "A clear, close photo in daylight."],
+            ["2", "Get a diagnosis", "What is wrong, how sure we are, what to do."],
+            ["3", "Follow the plan", "Care steps, reminders and plants from our shop."],
+          ].map(([n, title, text]) => (
+            <li key={n} className="rounded-2xl bg-sage-light/50 p-4 ring-1 ring-border/60">
+              <span className="flex size-7 items-center justify-center rounded-full bg-forest text-xs font-semibold text-cream">
+                {n}
+              </span>
+              <p className="mt-3 text-sm font-semibold text-forest">{title}</p>
+              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{text}</p>
+            </li>
+          ))}
+        </ol>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Link
             href="/login?next=/plant-doctor"
