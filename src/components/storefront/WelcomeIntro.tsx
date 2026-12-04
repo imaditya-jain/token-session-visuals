@@ -101,7 +101,9 @@ const LAYERS = ["far", "front", "near"] as const;
  */
 export default function WelcomeIntro() {
   return (
-    <div id="fw-welcome" className="fw-welcome" aria-hidden={false}>
+    // The inline script below marks the overlay `data-off` before React hydrates (so returning visitors never see a
+    // flash); that attribute is expected to differ from the server HTML.
+    <div id="fw-welcome" className="fw-welcome" aria-hidden={false} suppressHydrationWarning>
       <script
         dangerouslySetInnerHTML={{
           __html: `(function(){try{var d=document,e=d.getElementById("fw-welcome");if(!e)return;var skip=false;

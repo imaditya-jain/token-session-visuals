@@ -16,6 +16,7 @@ import BoughtTogether from "@/components/storefront/BoughtTogether";
 import { proseClass } from "@/components/content/prose";
 import { getUpsell } from "@/server/services/upsell";
 import ProductBuyButton from "@/components/storefront/ProductBuyButton";
+import StickyBuyBar from "@/components/storefront/StickyBuyBar";
 import Header from "@/components/storefront/Header";
 import ProductCard from "@/components/storefront/ProductCard";
 import { Footer, WaveTop } from "@/components/storefront/sections";
@@ -165,28 +166,32 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
               availability below.
             </p>
 
-            <dl className="mt-8 grid w-full gap-3 sm:grid-cols-3">
-              <div className="rounded-2xl bg-card p-4 shadow-sm ring-1 ring-border/60">
-                <dt className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <dl className="mt-8 grid w-full grid-cols-3 gap-2 sm:gap-3">
+              <div className="rounded-2xl bg-card p-3 shadow-sm ring-1 ring-border/60 sm:p-4">
+                <dt className="flex flex-col items-start gap-1 text-[0.625rem] font-semibold uppercase tracking-wider text-muted-foreground sm:flex-row sm:items-center sm:gap-2 sm:text-xs">
                   <Sun className="size-4 text-clay" aria-hidden />
                   {detailLabel}
                 </dt>
-                <dd className="mt-2 text-sm font-medium text-foreground">{product.light}</dd>
+                <dd className="mt-1.5 text-xs font-medium text-foreground sm:mt-2 sm:text-sm">
+                  {product.light}
+                </dd>
               </div>
-              <div className="rounded-2xl bg-card p-4 shadow-sm ring-1 ring-border/60">
-                <dt className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <div className="rounded-2xl bg-card p-3 shadow-sm ring-1 ring-border/60 sm:p-4">
+                <dt className="flex flex-col items-start gap-1 text-[0.625rem] font-semibold uppercase tracking-wider text-muted-foreground sm:flex-row sm:items-center sm:gap-2 sm:text-xs">
                   <Ruler className="size-4 text-clay" aria-hidden />
                   Size
                 </dt>
-                <dd className="mt-2 text-sm font-medium text-foreground">{product.size}</dd>
+                <dd className="mt-1.5 text-xs font-medium text-foreground sm:mt-2 sm:text-sm">
+                  {product.size}
+                </dd>
               </div>
-              <div className="rounded-2xl bg-card p-4 shadow-sm ring-1 ring-border/60">
-                <dt className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <div className="rounded-2xl bg-card p-3 shadow-sm ring-1 ring-border/60 sm:p-4">
+                <dt className="flex flex-col items-start gap-1 text-[0.625rem] font-semibold uppercase tracking-wider text-muted-foreground sm:flex-row sm:items-center sm:gap-2 sm:text-xs">
                   <PackageCheck className="size-4 text-clay" aria-hidden />
                   Availability
                 </dt>
                 <dd
-                  className={`mt-2 text-sm font-medium ${product.inStock ? "text-forest" : "text-clay"}`}
+                  className={`mt-1.5 text-xs font-medium sm:mt-2 sm:text-sm ${product.inStock ? "text-forest" : "text-clay"}`}
                 >
                   {product.inStock ? "In stock" : "Sold out"}
                 </dd>
@@ -194,7 +199,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
             </dl>
 
             {isGift(product) ? (
-              <div className="mt-8 w-full space-y-3">
+              <div id="buy" className="mt-8 w-full scroll-mt-24 space-y-3">
                 <GiftBuy
                   name={product.name}
                   variantId={product.variantId}
@@ -208,7 +213,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
                 />
               </div>
             ) : (
-              <div className="mt-8 flex w-full items-center gap-3">
+              <div id="buy" className="mt-8 flex w-full scroll-mt-24 items-center gap-3">
                 <div className="flex-1">
                   <ProductBuyButton
                     name={product.name}
@@ -300,6 +305,15 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
             </div>
           </section>
         ) : null}
+        <StickyBuyBar
+          targetId="buy"
+          name={product.name}
+          price={formatPrice(product.price)}
+          image={product.image}
+          variantId={product.variantId}
+          inStock={product.inStock}
+          gift={isGift(product)}
+        />
       </main>
       <Footer />
     </div>

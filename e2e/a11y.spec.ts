@@ -109,6 +109,14 @@ test.describe("accessibility (axe, WCAG 2.2 AA)", () => {
     ).toEqual([]);
   });
 
+  test("phone Filter & sort panel has no violations", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto("/shop");
+    await page.getByRole("button", { name: /^Filter & sort/ }).click();
+    await expect(page.getByRole("dialog", { name: "Filter & sort" })).toBeVisible();
+    expect(await audit(page)).toEqual([]);
+  });
+
   test("mobile menu has no violations", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 800 });
     await page.goto("/");
