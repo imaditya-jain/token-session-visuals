@@ -229,18 +229,30 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
               </div>
             )}
 
-            <ul className="mt-6 grid w-full gap-3 text-sm text-foreground/85 sm:grid-cols-3">
+            <ul className="mt-6 grid w-full gap-3 text-sm text-foreground/85 sm:grid-cols-3 md:gap-4">
               {[
                 { icon: Truck, text: "Free shipping over $75" },
                 { icon: ShieldCheck, text: "30-day guarantee" },
                 { icon: Leaf, text: "Plastic-free packing" },
               ].map(({ icon: Icon, text }) => (
-                <li key={text} className="flex items-center gap-2">
+                <li
+                  key={text}
+                  className="flex items-center gap-2 md:rounded-2xl md:bg-sage-light/60 md:px-4 md:py-3"
+                >
                   <Icon className="size-4 shrink-0 text-forest" aria-hidden />
                   {text}
                 </li>
               ))}
             </ul>
+
+            {descriptionHtml ? (
+              <section
+                aria-label={`About ${product.name}`}
+                className="mt-10 w-full border-t border-border pt-8"
+              >
+                <div className={proseClass} dangerouslySetInnerHTML={{ __html: descriptionHtml }} />
+              </section>
+            ) : null}
 
             {collection ? (
               <Link
@@ -252,15 +264,6 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
             ) : null}
           </div>
         </section>
-
-        {descriptionHtml ? (
-          <section
-            aria-label={`About ${product.name}`}
-            className="mx-auto max-w-3xl px-4 pb-12 sm:px-6 lg:px-8"
-          >
-            <div className={proseClass} dangerouslySetInnerHTML={{ __html: descriptionHtml }} />
-          </section>
-        ) : null}
 
         {together.length > 0 && product.variantId ? (
           <BoughtTogether

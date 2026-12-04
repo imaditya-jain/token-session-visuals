@@ -32,7 +32,7 @@ export default async function CollectionListing({ slug }: { slug: string }) {
           tagline={collection.tagline}
         />
 
-        <section className="mx-auto max-w-7xl px-4 pt-16 sm:px-6 sm:pt-20 lg:px-8">
+        <section className="mx-auto max-w-7xl px-4 pt-16 sm:px-6 sm:pt-20 lg:px-8 2xl:max-w-[96rem]">
           <h2 className="sr-only">Products</h2>
           <ListingBrowser
             products={products}

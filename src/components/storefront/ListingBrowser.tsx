@@ -61,7 +61,7 @@ export default function ListingBrowser({
 
       {listed.products.length > 0 ? (
         <div
-          className={`grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4 ${
+          className={`grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4 2xl:grid-cols-5 ${
             paginated ? "pb-12 lg:pb-16" : "pb-16 lg:pb-24"
           }`}
         >
