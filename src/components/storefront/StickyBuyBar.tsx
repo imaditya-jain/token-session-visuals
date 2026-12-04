@@ -34,18 +34,24 @@ export default function StickyBuyBar({
   useEffect(() => {
     const target = document.getElementById(targetId);
     const footer = document.querySelector("footer");
-    if (!target || typeof IntersectionObserver === "undefined") return;
-    const buyArea = new IntersectionObserver(([entry]) => {
-      if (entry) setPastBuyArea(!entry.isIntersecting && entry.boundingClientRect.top < 0);
-    });
-    const end = new IntersectionObserver(([entry]) => {
-      if (entry) setFooterInView(entry.isIntersecting);
-    });
-    buyArea.observe(target);
-    if (footer) end.observe(footer);
+    if (!target) return;
+    let frame = 0;
+    // Worked out from the scroll position itself, so it is correct the moment the page stops moving.
+    const update = () => {
+      frame = 0;
+      setPastBuyArea(target.getBoundingClientRect().bottom < 0);
+      setFooterInView(footer ? footer.getBoundingClientRect().top < window.innerHeight : false);
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
     return () => {
-      buyArea.disconnect();
-      end.disconnect();
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      if (frame) cancelAnimationFrame(frame);
     };
   }, [targetId]);
 
