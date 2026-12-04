@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import ProductBuyButton from "@/components/storefront/ProductBuyButton";
 
 /**
- * Phone-only bar pinned to the bottom of the product page: photo, name, price and Add to cart. It appears once the
+ * Bar pinned to the bottom of the product page: photo, name, price and Add to cart. It appears once the
  * main buy area (`targetId`) has scrolled above the screen and hides again while the footer is in view, so it never
  * covers the page's own controls or the legal links. Gifts need their delivery form, so their button scrolls back to
  * it instead of adding straight away.
@@ -69,9 +69,9 @@ export default function StickyBuyBar({
     <div
       role="region"
       aria-label={`Buy ${name}`}
-      className="animate-rise fixed inset-x-0 bottom-0 z-40 border-t border-border bg-cream/95 px-4 pt-3 shadow-[0_-8px_24px_-16px_rgb(0_0_0/0.3)] backdrop-blur pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:hidden"
+      className="animate-rise fixed inset-x-0 bottom-0 z-40 border-t border-border bg-cream/95 px-4 pt-3 shadow-[0_-8px_24px_-16px_rgb(0_0_0/0.3)] backdrop-blur pb-[max(0.75rem,env(safe-area-inset-bottom))]"
     >
-      <div className="flex items-center gap-3">
+      <div className="mx-auto flex max-w-7xl items-center gap-3 sm:px-2 lg:px-4">
         {image ? (
           <Image
             src={image}
