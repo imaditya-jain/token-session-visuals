@@ -166,6 +166,7 @@ export const DEFAULT_CHROME: SiteChrome = {
     nav: [
       { label: "Shop Plants", href: "/shop", children: [] },
       { label: "Collections", href: "/collections", children: [] },
+      { label: "Plant Doctor", href: "/plant-doctor", children: [] },
       { label: "Journal", href: "/blog", children: [] },
       { label: COMMUNITY.section, href: COMMUNITY.sectionPath, children: [] },
       { label: "About us", href: "/about", children: [] },
@@ -206,6 +207,7 @@ export const DEFAULT_CHROME: SiteChrome = {
         links: [
           { label: "Shipping & Delivery", href: "/shipping-delivery" },
           { label: "Plant Guarantee", href: "/plant-guarantee" },
+          { label: "Plant Doctor", href: "/plant-doctor" },
           { label: "Care Library", href: "/care-guide" },
           { label: "FAQs", href: "/faq" },
           { label: "Contact Us", href: "/contact" },
